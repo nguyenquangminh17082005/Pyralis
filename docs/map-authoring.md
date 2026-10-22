@@ -1,0 +1,33 @@
+# Pyralis room map authoring
+
+The desktop prototype loads finite orthogonal TMX maps through `TiledRoomLoader`. Use square tiles; each tile is rendered as one world unit regardless of its pixel dimensions. The placeholder is `assets/maps/test-room.tmx`.
+
+## Required layers
+
+Create these layers with the exact names and types:
+
+| Layer | Tiled layer type | Purpose |
+| --- | --- | --- |
+| `ground` | Tile layer | Floor and other walkable ground visuals |
+| `walls` | Tile layer | Solid cells used for player movement and raycast collision |
+| `decoration` | Tile layer | Visual detail; does not block movement or raycasts |
+| `player_spawn` | Object layer | Exactly one rectangle object; its center is the spawn point |
+| `enemy_spawns` | Object layer | One or more rectangle objects with unique, non-empty names |
+| `portal_spawn` | Object layer | Exactly one rectangle object; its center is the portal point |
+
+All tile layers must have the same width and height as the map. Spawn rectangles need positive width and height; only their center is used. Use unique names such as `mob-01`, `mob-02`, or `boss-01` so campaign and enemy systems can refer to stable spawn IDs.
+
+## Coordinate and collision rules
+
+- Use a finite, orthogonal map with positive dimensions and square tiles.
+- Draw blocking cells on `walls`; empty cells on that layer remain walkable.
+- Keep visual-only details on `decoration`, not `walls`.
+- Put spawn rectangles over walkable floor and inside the map. The loader converts their centers to world coordinates, with one world unit per tile.
+- Pixel art textures are switched to nearest-neighbor filtering when the map loads.
+- Keep the existing layer names when replacing the placeholder so C, D, and the desktop screen can consume the same map contract.
+
+The loader validates layer types, dimensions, and spawn object shape. It does not yet validate whether every spawn rectangle is over walkable floor, so check that in Tiled and in the first group-authored map review.
+
+## Desktop package
+
+From the repository root, run `./gradlew :lwjgl3:distZip` (Windows: `gradlew.bat :lwjgl3:distZip`). Extract the archive under `lwjgl3/build/distributions` and launch `bin/pyralis.bat` on Windows. The package includes `assets`; a JDK/JRE 21 or newer must be available on `PATH`.

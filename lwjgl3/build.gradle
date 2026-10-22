@@ -1,0 +1,37 @@
+plugins {
+    id 'application'
+}
+
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:${rootProject.gdxVersion}"
+    runtimeOnly "com.badlogicgames.gdx:gdx-platform:${rootProject.gdxVersion}:natives-desktop"
+}
+
+configurations.configureEach {
+    resolutionStrategy.eachDependency { dependency ->
+        if (dependency.requested.group == 'org.lwjgl') {
+            dependency.useVersion(rootProject.property('lwjgl3Version'))
+            dependency.because('Use the pinned LWJGL version required for Java 25+ compatibility.')
+        }
+    }
+}
+
+application {
+    applicationName = 'pyralis'
+    mainClass = 'io.github.pyralis.lwjgl3.Lwjgl3Launcher'
+}
+
+tasks.named('run') {
+    workingDir = rootProject.projectDir
+}
+
+distributions {
+    main {
+        contents {
+            from(rootProject.file('assets')) {
+                into 'assets'
+            }
+        }
+    }
+}

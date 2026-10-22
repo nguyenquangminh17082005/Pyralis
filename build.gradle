@@ -1,0 +1,44 @@
+plugins {
+    id 'base'
+}
+
+ext {
+    gdxVersion = '1.14.2'
+    junitVersion = '5.12.2'
+}
+
+allprojects {
+    group = 'io.github.pyralis'
+    version = '0.1.0'
+
+    repositories {
+        mavenCentral()
+    }
+}
+
+subprojects {
+    apply plugin: 'java'
+
+    java {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.release = 21
+        options.encoding = 'UTF-8'
+    }
+
+    tasks.withType(Test).configureEach {
+        useJUnitPlatform()
+        testLogging {
+            events 'failed', 'skipped'
+        }
+    }
+
+    dependencies {
+        testImplementation platform("org.junit:junit-bom:${rootProject.junitVersion}")
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+}
