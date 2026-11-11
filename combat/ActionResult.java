@@ -1,0 +1,9 @@
+package combat;
+
+public enum ActionResult {
+    SUCCESS,
+    OUT_OF_RANGE,
+    BLOCKED,
+    ON_COOLDOWN,
+    NOT_ENOUGH_MANA
+}
