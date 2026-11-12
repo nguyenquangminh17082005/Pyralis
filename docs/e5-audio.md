@@ -2,6 +2,8 @@
 
 12/11/2026. Nhánh `codex/part-e5-audio`, dựa trên E4 `a9b1f8e`. Phần audio/UI đã nối service thật; E5 chưa đóng vì B/C combat/AI, nghe trên loa/tai nghe, cân bằng và chạy máy thứ hai còn chờ. Không coi fixture là bản chơi chiến dịch hoàn chỉnh.
 
+[PR E5 #12](https://github.com/nguyenquangminh17082005/Pyralis/pull/12) đang mở vào `codex/part-e4-story`; đã yêu cầu B/C/D review và cập nhật request #2/#3/#4. Chưa merge.
+
 ## Đã triển khai
 
 - AudioCatalog đọc manifest `assets/data/audio.json`; LibGdxAudioOutput tải đúng20 Sound một lần, stream một Music loop. PyralisGame sở hữu và dispose audio; screen không tạo Sound theo đòn/frame. Nếu thiết bị/asset audio lỗi, báo trạng thái trong Thiết lập và cho game chạy tiếp; không giả báo đã nghe được.

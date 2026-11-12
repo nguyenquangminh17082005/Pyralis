@@ -104,6 +104,8 @@ Nhánh `codex/part-e2-presentation` đã push; [PR #9](https://github.com/nguyen
 
 ## E5 — Âm thanh, thiết lập và hoàn thiện bản tích hợp
 
+[PR #12](https://github.com/nguyenquangminh17082005/Pyralis/pull/12) đang mở từ `codex/part-e5-audio` vào E4, chờ B/C/D review. Chưa merge.
+
 **Trạng thái12/11:** audio service20SFX +Music gốc, settings menu/pause và Credits đã nối;69test, real-audio native và regression E4 qua. E5.2 mới nối sự kiện hiện có +typed hook B/C, E5.3 code settings xong nhưng còn nghe loa/tai nghe, E5.5 còn combat đầy đủ/máy thứ hai. Phase chưa đóng; chi tiết [e5-audio.md](e5-audio.md).
 
 **Mục tiêu:** nghe đúng sự kiện và hoàn tất luồng UI/audio của E trong bản chơi được.
