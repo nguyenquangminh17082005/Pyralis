@@ -6,6 +6,7 @@ Ngày 12/11/2026, nhánh `codex/integration-abcd`. E1 còn mở vì combat API B
 - `:lwjgl3:installDist`: build thành công.
 - `tools/preview-e1.ps1`: hidden native desktop check thành công. Kiểm tra menu/class/stats/GameScreen, New và Continue cho mage/fighter, xem class khác không đổi checkpoint, chuyển GameScreen về menu không xóa input Stage mới, shared Skin sống qua các lần chuyển, glyph tiếng Việt/độ và resize 1280×720→960×540.
 - Native smoke dùng `build/e1-smoke/save-<random>` và asset từ distribution. Save người chơi mặc định không bị đọc/ghi trong smoke. Audio tắt trong cửa sổ kiểm tra.
+- Smoke gọi các command mà callback menu sử dụng; chưa thay thế playtest bằng chuột/bàn phím thực tế hoặc kiểm tra audio trên thiết bị.
 - Đã xem ảnh menu, class selection, bảng chỉ số và bản resize. Giao diện nâng là preview giá/chỉ số bậc đầu; không có giao dịch hoặc ví/rank giả.
 
 Chạy lại trên máy thành viên:

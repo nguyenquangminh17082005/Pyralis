@@ -50,7 +50,7 @@ These hashes were refreshed from GitHub at the start of E1. Source branches rema
 
 ## E1 implementation status
 
-- Local branch: `codex/integration-abcd`, created from A commit `37ea8dc`; the four source refs are listed above. The root `main` and all contributor branches are untouched.
+- Branch: `codex/integration-abcd`, created from A commit `37ea8dc`, pushed for [PR #8](https://github.com/nguyenquangminh17082005/Pyralis/pull/8); source refs are listed above. No merge has been performed.
 - B's code is now in the Gradle `core` module. `io.github.pyralis.model.CombatEntity` is the sole shared HP/vitals/equipment model. Enemy-specific movement/role values live in `EnemyCombatEntity`, a subtype; C's `DamageType` was removed in favor of B's `io.github.pyralis.combat.DamageType`.
 - C's AI position calculations use a copied `Vector2`; writes go through `setWorldPosition`. `CollisionNavigationAdapter` delegates fit and raycast checks to A's collision world. The adapter is available but not yet wired into a live room loop.
 - D's persistence, campaign, room, and portal classes use `io.github.pyralis.*`. Initial new-game equipment/stock now matches the confirmed Bronze start and 8-item class catalog. The profile still has schema1 and no Soul/upgrades; old free rewards remain until E3.
