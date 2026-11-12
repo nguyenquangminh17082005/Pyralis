@@ -1,0 +1,142 @@
+package io.github.pyralis.persistence;
+
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+
+public final class SaveDtos {
+    public static final int CURRENT_SCHEMA_VERSION = 1;
+
+    private SaveDtos() {}
+
+    public static class SaveFileDto {
+        public int schemaVersion = CURRENT_SCHEMA_VERSION;
+        public ProfileDto profile = new ProfileDto();
+        public CheckpointDto checkpoint;
+
+        public SaveFileDto() {}
+
+        public SaveFileDto(ProfileDto profile, CheckpointDto checkpoint) {
+            this.schemaVersion = CURRENT_SCHEMA_VERSION;
+            this.profile = profile != null ? profile.deepCopy() : new ProfileDto();
+            this.checkpoint = checkpoint != null ? checkpoint.deepCopy() : null;
+        }
+    }
+
+    public static class ProfileDto {
+        public Set<String> unlockedStoryIds = new LinkedHashSet<>();
+        public boolean completedGame = false;
+
+        public ProfileDto() {}
+
+        public ProfileDto deepCopy() {
+            ProfileDto copy = new ProfileDto();
+            if (this.unlockedStoryIds != null) {
+                copy.unlockedStoryIds.addAll(this.unlockedStoryIds);
+            }
+            copy.completedGame = this.completedGame;
+            return copy;
+        }
+    }
+
+    public static class VitalsDto {
+        public int hp;
+        public int mana;
+        public int stamina;
+
+        public VitalsDto() {}
+
+        public VitalsDto(int hp, int mana, int stamina) {
+            this.hp = hp;
+            this.mana = mana;
+            this.stamina = stamina;
+        }
+
+        public VitalsDto deepCopy() {
+            return new VitalsDto(hp, mana, stamina);
+        }
+    }
+
+    public static class CheckpointDto {
+        public String campaignId;
+        public String characterId;
+        public String chapterId;
+        public String entryRoomId;
+        public int gold;
+        public String weaponId;
+        public int weaponAttackBonus;
+        public float weaponAttackSpeedBonus;
+        public String armorId;
+        public int armorPhysicalBonus;
+        public int armorMagicBonus;
+        public int hpPotions;
+        public int manaPotions;
+        public VitalsDto startVitals = new VitalsDto(120, 40, 100);
+        public Set<String> clearedNormalRoomIds = new LinkedHashSet<>();
+        public Map<String, Integer> shopStock = new LinkedHashMap<>();
+
+        public CheckpointDto() {}
+
+        public CheckpointDto(
+            String campaignId,
+            String characterId,
+            String chapterId,
+            String entryRoomId,
+            int gold,
+            String weaponId,
+            int weaponAttackBonus,
+            float weaponAttackSpeedBonus,
+            String armorId,
+            int armorPhysicalBonus,
+            int armorMagicBonus,
+            int hpPotions,
+            int manaPotions,
+            VitalsDto startVitals,
+            Set<String> clearedNormalRoomIds,
+            Map<String, Integer> shopStock
+        ) {
+            this.campaignId = campaignId;
+            this.characterId = characterId;
+            this.chapterId = chapterId;
+            this.entryRoomId = entryRoomId;
+            this.gold = gold;
+            this.weaponId = weaponId;
+            this.weaponAttackBonus = weaponAttackBonus;
+            this.weaponAttackSpeedBonus = weaponAttackSpeedBonus;
+            this.armorId = armorId;
+            this.armorPhysicalBonus = armorPhysicalBonus;
+            this.armorMagicBonus = armorMagicBonus;
+            this.hpPotions = hpPotions;
+            this.manaPotions = manaPotions;
+            this.startVitals = startVitals != null ? startVitals.deepCopy() : new VitalsDto(120, 40, 100);
+            if (clearedNormalRoomIds != null) {
+                this.clearedNormalRoomIds.addAll(clearedNormalRoomIds);
+            }
+            if (shopStock != null) {
+                this.shopStock.putAll(shopStock);
+            }
+        }
+
+        public CheckpointDto deepCopy() {
+            return new CheckpointDto(
+                campaignId,
+                characterId,
+                chapterId,
+                entryRoomId,
+                gold,
+                weaponId,
+                weaponAttackBonus,
+                weaponAttackSpeedBonus,
+                armorId,
+                armorPhysicalBonus,
+                armorMagicBonus,
+                hpPotions,
+                manaPotions,
+                startVitals != null ? startVitals.deepCopy() : null,
+                new LinkedHashSet<>(clearedNormalRoomIds),
+                new LinkedHashMap<>(shopStock)
+            );
+        }
+    }
+}
