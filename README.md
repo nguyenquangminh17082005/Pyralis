@@ -1,4 +1,4 @@
-> Bản sao local `codex/bcd-local-playtest`: Phase 1 đã nối combat người chơi, hai skill và projectile; quái/boss chưa có AI trong runtime (Phase 3). Xem [kết quả Phase 1](docs/phase1-combat.md) và [kế hoạch](docs/bcd-local-playtest-plan.md).
+> Bản sao local `codex/bcd-local-playtest`: Phase 1–2 đã nối combat người chơi, hai skill, projectile, hồi tài nguyên, lướt, miễn sát thương và carryover cooldown; quái/boss chưa có AI trong runtime (Phase 3). Xem [kết quả Phase 1](docs/phase1-combat.md), [Phase 2](docs/phase2-survival.md) và [kế hoạch](docs/bcd-local-playtest-plan.md).
 
 # Pyralis
 

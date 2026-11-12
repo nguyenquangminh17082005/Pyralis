@@ -67,8 +67,9 @@ public final class Phase1DesktopSmoke extends ApplicationAdapter {
                 case 122 -> check(beforeHud.equals(screen().selectedTargetId()),"HUD click reached combat");
                 case 125 -> key(Input.Keys.Q);
                 case 127 -> {check(screen().skillPreview()!=null,"Mage line preview");capture("phase1-mage-preview");clickEnemy();}
+                case 129 -> check(screen().session().player().getVitals().getMana()==80,"Flame cost before regeneration");
                 case 133 -> capture("phase1-mage-flame");
-                case 158 -> {check(enemy().getHp()==3,"Flame did not deal exactly 28");check(screen().session().player().getVitals().getMana()==80,"Flame mana");}
+                case 158 -> {check(enemy().getHp()==3,"Flame did not deal exactly 28");check(screen().session().player().getVitals().getMana()>=80 && screen().session().player().getVitals().getMana()<=83,"Flame mana regeneration");}
                 case 165 -> clickEnemy();
                 case 200 -> {check(!enemy().isAlive(),"Mage basic did not finish target");check(screen().session().campaign().getGold()==8,"Mage death reward");check(screen().session().combat().poolStats().active()==0,"Live projectile after hit");Gdx.graphics.setWindowedMode(1000,800);}
                 case 207 -> {capture("phase1-resize");Gdx.input.getInputProcessor().touchDown(500,10,0,Input.Buttons.LEFT);Gdx.input.getInputProcessor().touchUp(500,10,0,Input.Buttons.LEFT);}

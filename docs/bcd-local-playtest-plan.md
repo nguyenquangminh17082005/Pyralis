@@ -1,6 +1,6 @@
 # Kế hoạch hoàn thiện B/C/D để chơi thử trên máy
 
-Ngày 13/11/2026. Phase 1 đã triển khai và kiểm tra sau khi người dùng yêu cầu bắt đầu; Phase 2–5 chưa triển khai. Kết quả tại [phase1-combat.md](phase1-combat.md).
+Ngày 13/11/2026. Phase 1 và Phase 2 đã triển khai/kiểm tra theo yêu cầu; Phase 3–5 chưa triển khai. Kết quả tại [phase1-combat.md](phase1-combat.md) và [phase2-survival.md](phase2-survival.md).
 
 ## Bản làm việc và trạng thái xuất phát
 
@@ -27,7 +27,7 @@ Ngày 13/11/2026. Phase 1 đã triển khai và kiểm tra sau khi người dùn
 
 **Điều kiện qua:** AC02–07 và phần damage của AC32 đạt; có thể hạ mục tiêu bằng cả hai class, không gọi trực tiếp trừ HP để thay thao tác chiến đấu trong game.
 
-## Phase 2 — Tài nguyên, lướt và đồng hồ combat (B, phối hợp A/D)
+## Phase 2 — Đã triển khai và kiểm tra: tài nguyên, lướt và đồng hồ combat (B, phối hợp A/D)
 
 **Đầu ra:** bộ điều khiển người chơi đầy đủ, không hồi hoặc bỏ qua cooldown sai thời điểm.
 
@@ -80,6 +80,6 @@ Ngày 13/11/2026. Phase 1 đã triển khai và kiểm tra sau khi người dùn
 
 ## Cách thực hiện từ tin nhắn tiếp theo
 
-Thứ tự: Phase 1 (đã kiểm tra) → 2 → 3 → 4 → 5. Bước tiếp theo là Phase 2 khi người dùng yêu cầu. Mỗi phase có kiểm tra riêng, không chờ cuối mới build. Trước mỗi phase thông báo model phù hợp với chi phí và việc người dùng cần làm. Việc chọn model thực tế do người dùng thực hiện trong ứng dụng; không hứa model nào không mắc lỗi.
+Thứ tự: Phase 1–2 (đã kiểm tra) → 3 → 4 → 5. Bước tiếp theo là Phase 3 khi người dùng yêu cầu. Mỗi phase có kiểm tra riêng, không chờ cuối mới build. Trước mỗi phase thông báo model phù hợp với chi phí và việc người dùng cần làm. Việc chọn model thực tế do người dùng thực hiện trong ứng dụng; không hứa model nào không mắc lỗi.
 
 Trong Phase 1–4, người dùng chưa cần thao tác ngoài máy. Phase 5 cần người dùng chơi thử và nghe âm thanh; nếu có máy khác thì chạy thêm bản ZIP. B/C/D review sau khi có bản cụ thể và kết quả kiểm tra; việc họ accept vẫn tách khỏi việc code đã chạy local. Push/PR/merge được báo đúng trạng thái, không tự coi commit local là đã lên GitHub.

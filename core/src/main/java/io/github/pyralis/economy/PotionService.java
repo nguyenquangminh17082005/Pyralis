@@ -7,12 +7,13 @@ public final class PotionService {
     private PotionService() {}
     public static boolean use(RoomPlaySession session, boolean hp) {
         var state = session.room().getState();
-        if (state != RoomState.ACTIVE && state != RoomState.PORTAL_READY) return false;
+        if (state != RoomState.ACTIVE || !session.combat().canUsePotion()) return false;
         var player = session.player(); var vitals = player.getVitals(); var stats = player.getBaseStats();
         if (vitals.isDead() || (hp ? vitals.getHp() >= stats.getMaxHp() : vitals.getMana() >= stats.getMaxMana())) return false;
         if (!session.campaign().tryConsumePotion(hp)) return false;
         int restore = EconomyData.catalog().potionRestore(hp);
         if (hp) vitals.modifyHp(restore, stats.getMaxHp()); else vitals.modifyMana(restore, stats.getMaxMana());
+        session.combat().potionUsed();
         return true;
     }
 }

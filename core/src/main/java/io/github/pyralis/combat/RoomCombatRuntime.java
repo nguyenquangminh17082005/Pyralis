@@ -17,7 +17,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
 
-/** Phase 1: player commands and hits. C controllers will be connected in phase 3. */
+/** Player commands, active-time resources and protection. C controllers connect in phase 3. */
 public final class RoomCombatRuntime implements CombatContext.Actions, AutoCloseable {
     public record Trace(float x, float y, float angle, float range, float cone, float expiresAt, boolean skill) {}
     private final CombatEntity player;
@@ -28,6 +28,7 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
     private final CombatSystem damage;
     private final RoomProjectiles projectiles;
     private final PlayerBasicAttack basic;
+    private final PlayerSurvival survival;
     private final Skill skill;
     private final SkillDefinition skillDefinition;
     private final List<Trace> traces = new ArrayList<>();
@@ -44,7 +45,9 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
                              String roomId, BooleanSupplier enabled, DoubleSupplier random) {
         this.player = player; this.collision = collision; this.roomId = roomId; this.enabled = enabled;
         entities.put(player.getId(), player); enemies.forEach(e -> entities.put(e.getId(), e));
-        damage = new CombatSystem(random); damage.onHit(event -> emit(CombatAudioEvent.Kind.HIT));
+        survival = new PlayerSurvival(player, collision);
+        damage = new CombatSystem(random); damage.allowHit(survival::allowHit);
+        damage.onHit(event -> { survival.onHit(event); emit(CombatAudioEvent.Kind.HIT); });
         projectiles = new RoomProjectiles(collision, entities, damage);
         basic = new PlayerBasicAttack(player, collision, entities, damage, projectiles);
         boolean melee = player instanceof MeleeEntity;
@@ -57,9 +60,10 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
         return player.tryBasicAttack(context(), target);
     }
     @Override public ActionResult basic(CombatEntity attacker, Entity target, boolean ranged) {
-        if (!available() || attacker != player || !(target instanceof CombatEntity victim)
+        if (!canAct() || attacker != player || !(target instanceof CombatEntity victim)
                 || entities.get(victim.getId()) != victim || victim.getTeam() == player.getTeam() || victim.getVitals().isDead()
                 || ranged == (player instanceof MeleeEntity)) return ActionResult.BLOCKED;
+        survival.face(CombatGeometry.point(victim).sub(CombatGeometry.point(player)));
         ActionResult result = basic.begin(victim, ranged, time, ++sequence);
         if (result == ActionResult.SUCCESS && !ranged) {
             emit(CombatAudioEvent.Kind.SWORD_SWING);
@@ -71,14 +75,14 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
     public ActionResult requestSkill(WorldPoint aim) {
         if (aim == null || !Float.isFinite(aim.x()) || !Float.isFinite(aim.y())) return ActionResult.BLOCKED;
         Vector2 direction = new Vector2(aim.x(), aim.y()).sub(CombatGeometry.point(player));
-        if (!direction.isZero(.00001f)) lastAim.set(direction).nor();
+        if (!direction.isZero(.00001f)) { lastAim.set(direction).nor(); if (!isDashing()) survival.face(lastAim); }
         return skill.tryCast(context(), new Position(lastAim.x, lastAim.y));
     }
     public SkillPreviewSnapshot preview(WorldPoint aim) {
         if (aim == null || !Float.isFinite(aim.x()) || !Float.isFinite(aim.y())) return null;
         var origin = CombatGeometry.point(player);
         var direction = new Vector2(aim.x(), aim.y()).sub(origin);
-        if (!direction.isZero(.00001f)) lastAim.set(direction).nor();
+        if (!direction.isZero(.00001f)) { lastAim.set(direction).nor(); if (!isDashing()) survival.face(lastAim); }
         var end = new Vector2(lastAim).scl(skillDefinition.range).add(origin);
         var wall = collision.castSegment(origin, end, skillDefinition.radius);
         wall.ifPresent(hit -> end.set(hit.x(), hit.y()));
@@ -87,7 +91,7 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
                 skillDefinition.range, skillDefinition.radius, skillDefinition.coneDegrees, wall.isPresent());
     }
     @Override public ActionResult skill(CombatEntity caster, Position direction, SkillDefinition definition) {
-        if (!available() || caster != player || definition != skillDefinition) return ActionResult.BLOCKED;
+        if (!canAct() || caster != player || definition != skillDefinition) return ActionResult.BLOCKED;
         Vector2 aim = CombatGeometry.direction(direction);
         if (aim == null) return ActionResult.BLOCKED;
         if (time + .000001f < nextSkillAt) return ActionResult.ON_COOLDOWN;
@@ -114,11 +118,38 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
     }
     public void update(float delta, float simulationTime) {
         if (!available() || delta <= 0) return;
+        if (!Float.isFinite(delta) || !Float.isFinite(simulationTime) || simulationTime < time)
+            throw new IllegalArgumentException("Invalid combat clock");
         float previous = time; time = simulationTime;
+        survival.update(previous, time);
         if (basic.update(time)) emit(CombatAudioEvent.Kind.MAGE_BOLT);
         projectiles.update(previous, time);
         damage.processCombatTick(context(), entities);
         traces.removeIf(trace -> trace.expiresAt <= time);
+    }
+    public ActionResult requestDash(Vector2 direction) {
+        if (!available()) return ActionResult.BLOCKED;
+        ActionResult result = survival.startDash(direction, time);
+        if (result == ActionResult.SUCCESS) {
+            basic.cancel(); traces.removeIf(trace -> !trace.skill()); emit(CombatAudioEvent.Kind.DASH);
+        }
+        return result;
+    }
+    public void move(Vector2 direction, float delta) { if (available()) survival.move(direction, time, delta); }
+    public void queueDamage(DamageEvent event) { if (available()) damage.queueDamage(event); }
+    public boolean canAct() { return available() && !survival.dashing(time); }
+    public boolean isDashing() { return available() && survival.dashing(time); }
+    public boolean isInvulnerable() { return available() && survival.invulnerable(time); }
+    public boolean canUsePotion() { return available() && survival.potionReady(time); }
+    public void potionUsed() { survival.potionUsed(time); }
+    public float dashRemaining() { return survival.dashRemaining(time); }
+    public float potionRemaining() { return survival.potionRemaining(time); }
+    public Vector2 facing() { return survival.facing(); }
+    public CombatCarryover snapshot() { return survival.snapshot(time, basicRemaining(), skillRemaining()); }
+    public void restore(CombatCarryover state) {
+        if (state == null) return;
+        if (time != 0) throw new IllegalStateException("Restore only before simulation");
+        survival.restore(state); lastAim.set(survival.facing()); basic.restore(state.attack()); nextSkillAt = state.skill();
     }
     private boolean available() { return !closed && enabled.getAsBoolean() && !player.getVitals().isDead(); }
     private void emit(CombatAudioEvent.Kind kind) { audio.accept(new CombatAudioEvent(roomId, "action:" + (++sequence), kind)); }
@@ -129,10 +160,10 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
     public Skill skill() { return skill; }
     public float skillRemaining() { return Math.max(0, nextSkillAt - time); }
     public float basicRemaining() { return basic.remaining(time); }
-    public boolean skillReady() { return available() && skillRemaining() == 0 && player.getVitals().getMana() >= skillDefinition.mana; }
+    public boolean skillReady() { return canAct() && skillRemaining() == 0 && player.getVitals().getMana() >= skillDefinition.mana; }
     public List<RoomProjectiles.View> projectiles() { return projectiles.views(); }
     public RoomProjectiles.PoolStats poolStats() { return projectiles.stats(); }
     public List<Trace> traces() { return List.copyOf(traces); }
-    public void stop() { basic.cancel(); projectiles.clear(); damage.clear(); traces.clear(); }
+    public void stop() { survival.stop(time); basic.cancel(); projectiles.clear(); damage.clear(); traces.clear(); }
     @Override public void close() { if (closed) return; stop(); closed = true; projectiles.close(); audio = ignored -> {}; }
 }

@@ -76,10 +76,11 @@ public final class E5DesktopSmoke extends ApplicationAdapter {
                 case 65 -> { capture("e5-credits-resize"); click("Quay lại menu"); }
                 case 70 -> { Gdx.graphics.setWindowedMode(1280,720); game.startNewCampaign("mage"); }
                 case 80 -> { screen().session().tick(1,Vector2.Zero); screen().session().player().getVitals().modifyHp(-40,85); screen().session().player().getVitals().modifyMana(-50,100); }
-                case 85 -> { key(Input.Keys.NUM_1); key(Input.Keys.NUM_2); }
+                case 85 -> key(Input.Keys.NUM_1);
+                case 86 -> { screen().session().tick(1.01f,Vector2.Zero); screen().session().player().getVitals().setInitialMana(50,100); key(Input.Keys.NUM_2); }
                 case 90 -> {
                     check(screen().session().campaign().getHpPotions()==1 && screen().session().campaign().getManaPotions()==1,"Potion inventory");
-                    check(screen().session().player().getVitals().getHp()==85 && screen().session().player().getVitals().getMana()==90,"Potion restoration");
+                    check(screen().session().player().getVitals().getHp()==85 && screen().session().player().getVitals().getMana()>=90 && screen().session().player().getVitals().getMana()<=94,"Potion restoration plus active mana regeneration");
                     var event = new io.github.pyralis.audio.CombatAudioEvent(screen().session().room().getRoomInstanceId(),"native-accepted-bolt",io.github.pyralis.audio.CombatAudioEvent.Kind.MAGE_BOLT);
                     check(screen().acceptCombatAudio(event),"Accepted combat audio"); check(!screen().acceptCombatAudio(event),"Duplicate combat audio");
                     check(!screen().acceptCombatAudio(new io.github.pyralis.audio.CombatAudioEvent("stale","old",io.github.pyralis.audio.CombatAudioEvent.Kind.HIT)),"Old room audio"); capture("e5-room-potions"); key(Input.Keys.ESCAPE);

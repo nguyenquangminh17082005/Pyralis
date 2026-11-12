@@ -43,11 +43,12 @@ final class RoomWorldRenderer implements AutoCloseable {
         if (!grayscale.isCompiled()) throw new IllegalStateException(grayscale.getLog());
     }
     void render(TiledRoom map, CameraRig camera, RoomPlaySession session, float gray,
-                boolean walking, float movementX, Long targetId, SkillPreviewSnapshot preview) {
+                boolean walking, float movementX, Long targetId, SkillPreviewSnapshot preview, float animationTime) {
         int width = Gdx.graphics.getBackBufferWidth(), height = Gdx.graphics.getBackBufferHeight();
         if (width <= 0 || height <= 0) return;
         ensureBuffer(width, height);
-        if (movementX != 0) facingLeft = movementX < 0;
+        float facingX = session.combat().facing().x;
+        if (facingX != 0) facingLeft = facingX < 0;
         buffer.begin();
         Gdx.gl.glClearColor(0.035f, 0.035f, 0.05f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
@@ -73,11 +74,18 @@ final class RoomWorldRenderer implements AutoCloseable {
         session.enemies().stream().filter(entity -> entity.isAlive()).forEach(actors::add);
         actors.sort(io.github.pyralis.combat.Targeting.DRAW_ORDER);
         for (CombatEntity actor : actors) {
+            boolean blinking = actor == session.player() && session.combat().isInvulnerable()
+                    && ((int)(session.simulationTime() * 16f) % 2 == 0);
+            batch.setColor(1, 1, 1, blinking ? .4f : 1f);
             sprites.draw(batch, session.campaign().getCharacterId(), actor,
-                    actor == session.player() && walking, actor == session.player() && facingLeft, session.simulationTime());
+                    actor == session.player() && walking, actor == session.player() && facingLeft, animationTime);
         }
-        batch.end();
+        batch.setColor(Color.WHITE); batch.end();
         shapes.begin(ShapeRenderer.ShapeType.Line);
+        if (session.combat().isDashing()) {
+            shapes.setColor(Color.CYAN); var box = RoomPlaySession.hitbox(session.player());
+            shapes.rect(box.x, box.y, box.width, box.height);
+        }
         if (targetId != null) session.enemies().stream().filter(entity -> entity.getId() == targetId && entity.isAlive()).findFirst().ifPresent(entity -> {
             shapes.setColor(Color.GOLD); shapes.circle(entity.getPosition().getX(), entity.getPosition().getY(), entity.getHitboxSize() * 0.7f, 24);
         });

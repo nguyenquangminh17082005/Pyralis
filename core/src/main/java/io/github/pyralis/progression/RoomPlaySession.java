@@ -27,9 +27,15 @@ public final class RoomPlaySession implements AutoCloseable {
     private final PlayerMovement movement;
     private final io.github.pyralis.combat.RoomCombatRuntime combat;
     private float simulationTime;
+    private boolean gameplayBlocked;
 
     public RoomPlaySession(CampaignSession campaign, RoomDefinition definition,
                            RoomGeometry geometry, VitalsDto entryVitals) {
+        this(campaign, definition, geometry, entryVitals, null);
+    }
+    public RoomPlaySession(CampaignSession campaign, RoomDefinition definition, RoomGeometry geometry,
+                           VitalsDto entryVitals, io.github.pyralis.combat.CombatCarryover entryCombat) {
+        if (entryCombat != null && entryVitals == null) throw new IllegalArgumentException("Carryover requires current vitals");
         this.campaign = campaign;
         this.definition = definition;
         this.geometry = geometry;
@@ -53,27 +59,34 @@ public final class RoomPlaySession implements AutoCloseable {
         }
         room.completeSpawn(enemies.stream().map(EnemyCombatEntity::getId).toList());
         combat = new io.github.pyralis.combat.RoomCombatRuntime(player, enemies, geometry.collision(),
-                room.getRoomInstanceId(), () -> room.getState() == RoomState.ACTIVE);
+                room.getRoomInstanceId(), () -> room.getState() == RoomState.ACTIVE && !gameplayBlocked);
+        combat.restore(entryCombat);
     }
 
     public void tick(float delta, Vector2 direction) {
         if (!Float.isFinite(delta) || delta < 0) throw new IllegalArgumentException("Invalid tick delta");
+        if (gameplayBlocked) return;
         RoomState state = room.getState();
         if (state == RoomState.FAILED || state == RoomState.STORY || state == RoomState.VICTORY
                 || state == RoomState.TRANSITIONING || state == RoomState.DISPOSED) return;
         if (player.getVitals().isDead()) {
-            room.finishCombatTick(false, campaign);
+            combat.stop(); room.finishCombatTick(false, campaign);
             return;
         }
-        simulationTime += delta;
-        room.updateLoadingCountdown(delta);
-        if (room.getState() == RoomState.ACTIVE || room.getState() == RoomState.PORTAL_READY) {
+        float combatDelta = delta;
+        if (state == RoomState.LOADING) {
+            float countdown = room.getEntryCountdown(); room.updateLoadingCountdown(delta);
+            combatDelta = Math.max(0, delta - countdown);
+        }
+        if (room.getState() == RoomState.ACTIVE) {
+            simulationTime += combatDelta; combat.move(direction, combatDelta);
+            combat.update(combatDelta, simulationTime);
+        } else if (room.getState() == RoomState.PORTAL_READY) {
             Rectangle moved = movement.move(hitbox(player), direction,
                     player.getEffectiveStats().getTotalRunSpeed(), delta);
             player.getPosition().setX(moved.x + moved.width / 2f);
             player.getPosition().setY(moved.y + moved.height / 2f);
         }
-        if (room.getState() == RoomState.ACTIVE) combat.update(delta, simulationTime);
         RoomState beforeFinish = room.getState();
         room.finishCombatTick(!player.getVitals().isDead(), campaign);
         if (beforeFinish == RoomState.ACTIVE && room.getState() != RoomState.ACTIVE) combat.stop();
@@ -106,6 +119,7 @@ public final class RoomPlaySession implements AutoCloseable {
     public List<EnemyCombatEntity> enemies() { return enemiesView; }
     public PortalService portals() { return portals; }
     public RoomGeometry geometry() { return geometry; }
+    public void setGameplayBlocked(boolean blocked) { gameplayBlocked = blocked; }
     public float simulationTime() { return simulationTime; }
     @Override public void close() {
         combat.close();

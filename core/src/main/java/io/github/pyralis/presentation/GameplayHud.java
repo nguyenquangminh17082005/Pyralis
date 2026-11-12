@@ -29,7 +29,7 @@ final class GameplayHud implements AutoCloseable {
     private final ProgressBar bossBar;
     private final Table bossPanel;
     private final RewardFlights rewards;
-    private final Label actionFeedback;
+    private final Label actionFeedback, mobility;
     private float feedbackSeconds;
     GameplayHud(PyralisGame game, RoomPlaySession session, Runnable pause, Runnable aim) {
         var skin = game.skin();
@@ -53,6 +53,8 @@ final class GameplayHud implements AutoCloseable {
         wallet.add(new Image(skin.getDrawable("icon-soul"))).size(26); wallet.add(soul).width(130).padLeft(8).row();
         Table gear = panel(game, 16, 16, 440, 66);
         equipment = new Label("", skin, "small"); gear.add(equipment).left();
+        Table movementPanel = panel(game, 470, 16, 440, 66);
+        mobility = new Label("", skin, "small"); movementPanel.add(mobility).left();
         Table skills = panel(game, 925, 16, 339, 86);
         skills.add(new Image(skin.getDrawable("mage".equals(session.campaign().getCharacterId())
                 ? "icon-skill-primordial-flame" : "icon-skill-ash-cleave"))).size(44).padRight(8);
@@ -84,10 +86,15 @@ final class GameplayHud implements AutoCloseable {
                 .findFirst().map(entity -> entity.getName() + "  " + entity.getHp() + "/" + entity.getMaxHp()).orElse(""));
         equipment.setText("1: HP ×" + campaign.getHpPotions() + "   2: MP ×" + campaign.getManaPotions()
                 + "\n" + itemName(campaign.getWeaponId()) + " · " + itemName(campaign.getArmorId()));
+        var combat = session.combat();
+        mobility.setText((combat.isDashing() ? "Space · Đang lướt" : combat.dashRemaining() > 0
+                ? String.format(java.util.Locale.ROOT, "Space · Hồi %.1fs", combat.dashRemaining())
+                : vitals.getStamina() < 25 ? "Space · Thiếu stamina" : "Space · Lướt (25 stamina)")
+                + (combat.potionRemaining() > 0 ? String.format(java.util.Locale.ROOT, "\nBình · Hồi %.1fs", combat.potionRemaining()) : "\nBình · Hồi chung 1 giây"));
         float cooldown = session.combat().skillRemaining();
         skill.setText(aiming ? (session.combat().skillReady() ? "Ngắm · sẵn sàng\nHủy: phải" :
                 cooldown > 0 ? String.format(java.util.Locale.ROOT, "Ngắm · %.1fs\nHủy: phải", cooldown) : "Thiếu mana\nHủy: phải") :
-                cooldown > 0 ? String.format(java.util.Locale.ROOT, "CD: %.1fs", cooldown) : session.combat().skillReady() ? "Q: Sẵn sàng" : "Thiếu mana");
+                cooldown > 0 ? String.format(java.util.Locale.ROOT, "CD: %.1fs", cooldown) : combat.isDashing() ? "Đang lướt" : session.combat().skillReady() ? "Q: Sẵn sàng" : "Thiếu mana");
         var boss = session.enemies().stream().filter(entity -> entity.getRole() == EnemyRole.BOSS).findFirst();
         bossPanel.setVisible(boss.isPresent());
         boss.ifPresent(entity -> { bossName.setText(entity.getName()); bossBar.setValue((float) entity.getHp() / entity.getMaxHp()); });
@@ -99,6 +106,7 @@ final class GameplayHud implements AutoCloseable {
             case BLOCKED -> "Không thể thực hiện: kiểm tra mục tiêu hoặc tường chắn";
             case ON_COOLDOWN -> "Chưa hồi đòn hoặc kỹ năng";
             case NOT_ENOUGH_MANA -> "Không đủ mana";
+            case NOT_ENOUGH_STAMINA -> "Không đủ stamina để lướt";
         });
         feedbackSeconds = 1.6f;
     }

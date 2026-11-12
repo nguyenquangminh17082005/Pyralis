@@ -157,8 +157,9 @@ public final class PyralisGame extends Game {
         }
     }
 
-    public void openRoom(CampaignSession campaign, VitalsDto entryVitals) {
-        try { navigate(new GameScreen(this, campaign, entryVitals)); }
+    public void openRoom(CampaignSession campaign, VitalsDto entryVitals) { openRoom(campaign, entryVitals, null); }
+    public void openRoom(CampaignSession campaign, VitalsDto entryVitals, io.github.pyralis.combat.CombatCarryover entryCombat) {
+        try { navigate(new GameScreen(this, campaign, entryVitals, entryCombat)); }
         catch (RuntimeException error) {
             Gdx.app.error("Campaign", "Cannot open the destination room", error);
             showMainMenu("Không thể mở phòng kế. Bạn có thể tiếp tục từ checkpoint.");

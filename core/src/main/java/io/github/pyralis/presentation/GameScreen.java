@@ -44,16 +44,21 @@ public final class GameScreen implements Screen {
     private final io.github.pyralis.audio.RoomAudioBridge sound;
     private Long target;
     private boolean aiming;
+    private float animationTime;
     private SkillPreviewSnapshot preview;
     private Vector2 movement = new Vector2();
 
     public GameScreen(PyralisGame game, CampaignSession campaign) { this(game, campaign, null); }
     public GameScreen(PyralisGame game, CampaignSession campaign, VitalsDto entryVitals) {
+        this(game, campaign, entryVitals, null);
+    }
+    public GameScreen(PyralisGame game, CampaignSession campaign, VitalsDto entryVitals,
+                      io.github.pyralis.combat.CombatCarryover entryCombat) {
         this.game = game;
         var definition = RoomCatalog.room(campaign.getCurrentRoomId());
         if (!definition.chapterId().equals(campaign.getCurrentChapterId())) throw new IllegalArgumentException("Room/chapter mismatch");
         map = new TiledRoomLoader(GameAssetDirectory.locate()).load(definition.mapPath());
-        try { session = new RoomPlaySession(campaign, definition, map.geometry(), entryVitals); }
+        try { session = new RoomPlaySession(campaign, definition, map.geometry(), entryVitals, entryCombat); }
         catch (RuntimeException error) { map.close(); throw error; }
         renderer = new RoomWorldRenderer();
         sound = new io.github.pyralis.audio.RoomAudioBridge(session, game.audio());
@@ -74,11 +79,15 @@ public final class GameScreen implements Screen {
         syncState();
         var frame = input.captureFrame();
         if (!flow.blocksGameplay()) {
+            movement = frame.movementDirection();
             if (frame.actions().contains(GameAction.TOGGLE_SKILL_AIM)) toggleAim();
+            if (frame.actions().contains(GameAction.DASH)) {
+                var result = session.combat().requestDash(movement); hud.reportAction(result);
+                if (result == io.github.pyralis.combat.ActionResult.SUCCESS) { aiming = false; preview = null; }
+            }
             if (!frame.secondaryPresses().isEmpty()) { aiming = false; preview = null; }
             if (frame.actions().contains(GameAction.USE_HEALTH_POTION)) usePotion(true);
             if (frame.actions().contains(GameAction.USE_MANA_POTION)) usePotion(false);
-            movement = frame.movementDirection();
             clock.advance(delta, false, () -> { session.tick(FixedStepClock.STEP, movement); syncState(); });
             follow();
             for (PointerPress click : frame.primaryPresses()) {
@@ -113,8 +122,9 @@ public final class GameScreen implements Screen {
             if (reward.souls() > 0) acceptRewardVisual(new RewardVisualEvent(reward.id() + ":soul", RewardVisualEvent.Currency.SOUL, reward.souls(), origin));
         }
         flow.advancePresentation(delta);
+        if (!flow.blocksGameplay() && session.room().getState() != RoomState.LOADING) animationTime += Math.max(0, delta);
         renderer.render(map, camera, session, flow.grayscale(), !movement.isZero()
-                && !flow.blocksGameplay() && session.room().getState() != RoomState.LOADING, movement.x, target, preview);
+                && !flow.blocksGameplay() && session.room().getState() != RoomState.LOADING, movement.x, target, preview, animationTime);
         hud.update(session, target, aiming); overlays.sync(); hud.render(delta);
     }
     private void syncState() {
@@ -134,10 +144,10 @@ public final class GameScreen implements Screen {
         if (flow.overlay() == GameplayFlow.Overlay.NONE) showOverlay(GameplayFlow.Overlay.PAUSE);
         else if (flow.overlay() == GameplayFlow.Overlay.PAUSE || flow.overlay() == GameplayFlow.Overlay.PORTAL) showOverlay(GameplayFlow.Overlay.NONE);
     }
-    private void toggleAim() { if (!flow.blocksGameplay() && session.room().getState() == RoomState.ACTIVE) aiming = !aiming; }
+    private void toggleAim() { if (!flow.blocksGameplay() && session.combat().canAct()) aiming = !aiming; }
     private void showOverlay(GameplayFlow.Overlay next) {
         if (flow.overlay() == next) return;
-        flow.show(next); clearInput(); game.audio().setCombatBlocked(flow.blocksGameplay());
+        flow.show(next); session.setGameplayBlocked(flow.blocksGameplay()); clearInput(); game.audio().setCombatBlocked(flow.blocksGameplay());
         if (next == GameplayFlow.Overlay.FAILURE || next == GameplayFlow.Overlay.VICTORY) sound.outcome(next == GameplayFlow.Overlay.VICTORY);
     }
     private void clearInput() { input.clear(); clock.clear(); aiming = false; preview = null; target = null; movement.setZero(); }
@@ -175,7 +185,8 @@ public final class GameScreen implements Screen {
         if (!result.success()) { game.audio().ui("ui-denied"); errorDialog(result.messageVi()); return; }
         if (shopView != null) shopView.hide();
         session.portals().releaseActivePortal();
-        clearInput(); game.openRoom(session.campaign(), context.isCrossChapter() ? null : session.currentVitals());
+        var carryover = context.isCrossChapter() ? null : session.combat().snapshot();
+        clearInput(); game.openRoom(session.campaign(), context.isCrossChapter() ? null : session.currentVitals(), carryover);
     }
     private void errorDialog(String message) {
         overlays.refresh(); overlays.sync();

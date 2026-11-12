@@ -47,5 +47,6 @@ final class PlayerBasicAttack {
         return false;
     }
     float remaining(float time) { return Math.max(0, nextAttackAt - time); }
+    void restore(float remaining) { nextAttackAt = remaining; pending = false; }
     void cancel() { pending = false; }
 }

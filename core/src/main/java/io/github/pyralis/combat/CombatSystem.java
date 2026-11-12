@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.BiPredicate;
 import java.util.function.DoubleSupplier;
 
 /** One ordered damage pass, independent from screens and progression. */
@@ -16,6 +17,8 @@ public final class CombatSystem {
     private final ArrayList<DamageEvent> queue = new ArrayList<>();
     private final Set<Hit> applied = new HashSet<>();
     private final DoubleSupplier random;
+    private BiPredicate<DamageEvent, CombatEntity> hitAllowed = (event, target) -> true;
+    public void allowHit(BiPredicate<DamageEvent, CombatEntity> rule) { hitAllowed = Objects.requireNonNull(rule); }
     private Consumer<DamageEvent> hitListener = ignored -> {};
     public CombatSystem() { this(Math::random); }
     public CombatSystem(DoubleSupplier random) { this.random = Objects.requireNonNull(random); }
@@ -29,6 +32,7 @@ public final class CombatSystem {
             CombatEntity attacker = entities.get(event.getAttackerId()), target = entities.get(event.getTargetId());
             if (attacker == null || target == null || target.getVitals().isDead() || attacker.getTeam() == target.getTeam()) continue;
             if (event.getAttackId() != 0 && !applied.add(new Hit(event.getAttackId(), target.getId()))) continue;
+            if (!hitAllowed.test(event, target)) continue;
             int damage = Float.isNaN(event.rawDamage())
                     ? DamageCalculator.calculateFinalDamage(attacker, target, event.getDamageCoefficient(), event.getDamageType(), random.getAsDouble())
                     : DamageCalculator.calculate(event.rawDamage(), event.critRate(), event.critMultiplier(), target, event.getDamageType(), random.getAsDouble());
