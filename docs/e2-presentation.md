@@ -39,6 +39,8 @@ D chưa có event thưởng vàng/Soul đã xác thực theo luật mới nên r
 
 ## Phần còn chờ
 
+Bản E2 đã push trên `codex/part-e2-presentation`, [PR #9](https://github.com/nguyenquangminh17082005/Pyralis/pull/9) vào `codex/integration-abcd`, chưa merge. Đã yêu cầu B/C/D review và cập nhật các request #2/#3/#4; xem [bảng theo dõi](review-requests/README.md).
+
 - **B #2:** basic attack còn null, skill/projectile còn TODO; chưa gọi cast chỉ để nhận SUCCESS giả. Cooldown và event attack thật chưa nối. Adapter preview là cầu nối tạm, cần B review/đổi sang API typed chính thức.
 - **C #3:** quái/boss được spawn/render theo definitions thật, nhưng controller/EnemyAttackSink chưa tick trong runtime vì chưa thống nhất damage bridge B/C. Hiện enemy đứng idle, chưa có telegraph/phase động. Không coi đây là bản chơi combat hoàn chỉnh.
 - **D #4/E3:** Soul/profile/schema2, event thưởng/loot mới và shop transactions; E4 nối truyện và lưu story/victory. Khung Story/Victory được kiểm tra bằng fixture, chưa phải luồng thắng chiến dịch thật.

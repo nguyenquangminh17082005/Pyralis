@@ -46,6 +46,8 @@ Kế hoạch bản 2 ngày12/11/2026, theo SPEC v1.0 mục9, 10, 11, 16–18, ba
 
 ## E2 — Phòng/tile, hitbox, HUD và màn chết
 
+Nhánh `codex/part-e2-presentation` đã push; [PR #9](https://github.com/nguyenquangminh17082005/Pyralis/pull/9) vào nhánh tích hợp, chờ B/C/D review. Chưa merge và chưa đóng phase.
+
 **Mục tiêu:** người chơi nhìn được trạng thái và điều khiển các luồng phòng/pause/thua mà không làm sai gameplay.
 
 - [x] E2.1. Có tile32×32 và3 TMX normal-l-pairs/normal-four-bars/boss-open. Tường1tile, biên kín, route chính rộng1,8tile đi được; spawn/cổng liên thông. RoomCatalog ánh xạ12room ID và counts6/7/7/1; collision vẫn từ walls A. Kích thước32×20/36×24 là trial để review cùng C.
