@@ -12,13 +12,13 @@ final class GameplayOverlays {
     private final Stage stage;
     private final RoomPlaySession session;
     private final GameplayFlow flow;
-    private final Runnable clearInput, resume, retry, next, shop, story;
+    private final Runnable clearInput, resume, retry, next, shop;
     private GameplayFlow.Overlay shown = GameplayFlow.Overlay.NONE;
     private Dialog dialog;
     GameplayOverlays(PyralisGame game, Stage stage, RoomPlaySession session, GameplayFlow flow,
-                     Runnable clearInput, Runnable resume, Runnable retry, Runnable next, Runnable shop, Runnable story) {
+                     Runnable clearInput, Runnable resume, Runnable retry, Runnable next, Runnable shop) {
         this.game = game; this.stage = stage; this.session = session; this.flow = flow;
-        this.clearInput = clearInput; this.resume = resume; this.retry = retry; this.next = next; this.shop = shop; this.story = story;
+        this.clearInput = clearInput; this.resume = resume; this.retry = retry; this.next = next; this.shop = shop;
     }
     void refresh() { shown = null; }
     void sync() {
@@ -27,7 +27,7 @@ final class GameplayOverlays {
         if (shown == desired) return;
         if (dialog != null) { dialog.hide(null); dialog = null; }
         shown = desired;
-        if (desired == GameplayFlow.Overlay.NONE || desired == GameplayFlow.Overlay.SHOP) return;
+        if (desired == GameplayFlow.Overlay.NONE || desired == GameplayFlow.Overlay.SHOP || desired == GameplayFlow.Overlay.STORY) return;
         String title = switch (desired) {
             case PAUSE -> "Tạm dừng"; case PORTAL -> "Cổng dịch chuyển";
             case FAILURE -> "Thất bại"; case VICTORY -> "Chiến thắng";
@@ -40,7 +40,8 @@ final class GameplayOverlays {
                 if ("retry".equals(value)) retry.run();
                 if ("next".equals(value)) next.run();
                 if ("shop".equals(value)) shop.run();
-                if ("story".equals(value)) story.run();
+                if ("journal".equals(value)) game.showJournal();
+                if ("new".equals(value)) game.showCharacterSelect("");
                 if ("menu".equals(value)) game.showMainMenu("");
             }
             @Override public void hide() { super.hide(null); }
@@ -67,8 +68,10 @@ final class GameplayOverlays {
                 dialog.text("Bạn đã gục ngã.\nThử lại sẽ trở về checkpoint đầu chương.\nVàng và Mảnh Hồn chưa lưu trong chương sẽ mất.");
                 dialog.button("Thử lại chương", "retry"); dialog.button("Về menu", "menu");
             }
-            case VICTORY -> { dialog.text("Ngọn lửa vẫn còn cháy."); dialog.button("Về menu", "menu"); }
-            case STORY -> { dialog.text("Một ký ức mới đã được mở.\nNgọn lửa dẫn bạn tới chương tiếp theo."); dialog.button("Tiếp tục", "story"); dialog.button("Về menu", "menu"); }
+            case VICTORY -> {
+                dialog.text("Pyralis đã được yên nghỉ.\nMảnh Hồn và các ký ức đã được lưu.");
+                dialog.button("Chơi mới", "new"); dialog.button("Nhật ký", "journal"); dialog.button("Về menu", "menu");
+            }
             default -> { }
         }
         dialog.show(stage, null);

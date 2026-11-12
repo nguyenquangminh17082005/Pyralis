@@ -45,7 +45,7 @@ public final class GameScreen implements Screen {
     private final Skill skill;
     private io.github.pyralis.economy.ShopService shopService;
     private ShopView shopView;
-    private boolean storySaveAttempted;
+    private final BossStoryController stories;
     private Long target;
     private boolean aiming;
     private SkillPreviewSnapshot preview;
@@ -64,7 +64,11 @@ public final class GameScreen implements Screen {
         skill = "mage".equals(campaign.getCharacterId()) ? new ProjectileSkill(session.player()) : new ConeSlashSkill(session.player());
         hud = new GameplayHud(game, session, this::onEscape, this::toggleAim);
         overlays = new GameplayOverlays(game, hud.stage(), session, flow, this::clearInput,
-                () -> showOverlay(GameplayFlow.Overlay.NONE), this::retry, this::nextRoom, this::openShop, this::finishStory);
+                () -> showOverlay(GameplayFlow.Overlay.NONE), this::retry, this::nextRoom, this::openShop);
+        stories = new BossStoryController(game, hud.stage(), session, () -> {
+            clearInput(); session.tick(0, Vector2.Zero);
+            showOverlay(session.room().getState() == RoomState.VICTORY ? GameplayFlow.Overlay.VICTORY : GameplayFlow.Overlay.NONE);
+        });
         inputGate = new ViewportInputGate(camera.viewport(), flow::blocksGameplay, () -> Gdx.graphics.getHeight(), hud::blocksPointer);
         processor = new InputMultiplexer(hud.stage(), inputGate, input);
     }
@@ -111,14 +115,7 @@ public final class GameScreen implements Screen {
             session.tick(0, Vector2.Zero); showOverlay(GameplayFlow.Overlay.FAILURE); return;
         }
         switch (session.room().getState()) {
-            case STORY -> {
-                if (!storySaveAttempted) {
-                    storySaveAttempted = true;
-                    var saved = new io.github.pyralis.progression.CampaignTransactions(game.saves()).saveStory(session.campaign());
-                    if (!saved.success()) Gdx.app.error("Story", saved.messageVi());
-                }
-                showOverlay(GameplayFlow.Overlay.STORY);
-            }
+            case STORY -> { showOverlay(GameplayFlow.Overlay.STORY); overlays.sync(); stories.sync(); }
             case VICTORY -> showOverlay(GameplayFlow.Overlay.VICTORY);
             default -> { }
         }
@@ -166,19 +163,6 @@ public final class GameScreen implements Screen {
         session.portals().releaseActivePortal();
         clearInput(); game.openRoom(session.campaign(), context.isCrossChapter() ? null : session.currentVitals());
     }
-    private void finishStory() {
-        var transactions = new io.github.pyralis.progression.CampaignTransactions(game.saves());
-        var saved = transactions.saveStory(session.campaign());
-        if (!saved.success()) { errorDialog(saved.messageVi()); return; }
-        if (session.definition().isFinalBossRoom()) {
-            var result = transactions.finishVictory(session.campaign(), session.room());
-            if (!result.success()) { errorDialog(result.messageVi()); return; }
-            showOverlay(GameplayFlow.Overlay.VICTORY);
-        } else {
-            session.room().onStoryFinished(session.campaign());
-            session.tick(0, Vector2.Zero); showOverlay(GameplayFlow.Overlay.NONE);
-        }
-    }
     private void errorDialog(String message) {
         overlays.refresh(); overlays.sync();
         var dialog = new com.badlogic.gdx.scenes.scene2d.ui.Dialog("Chưa thể hoàn tất", game.skin()) {
@@ -186,6 +170,7 @@ public final class GameScreen implements Screen {
         };
         dialog.padTop(38); dialog.text(message); dialog.getContentTable().pad(24); dialog.button("Đóng"); dialog.show(hud.stage(), null);
     }
+    public StoryReader storyReader() { return stories.reader(); }
     public RoomPlaySession session() { return session; }
     public GameplayFlow flow() { return flow; }
     public CameraRig camera() { return camera; }
@@ -194,8 +179,8 @@ public final class GameScreen implements Screen {
     public SkillPreviewSnapshot skillPreview() { return preview; }
     public Long selectedTargetId() { return target; }
     @Override public void resize(int width, int height) { camera.resize(width, height); hud.stage().getViewport().update(width, height, true); }
-    @Override public void pause() { if (!flow.blocksGameplay()) showOverlay(GameplayFlow.Overlay.PAUSE); clearInput(); }
+    @Override public void pause() { stories.pause(); if (!flow.blocksGameplay()) showOverlay(GameplayFlow.Overlay.PAUSE); clearInput(); }
     @Override public void resume() { clearInput(); }
     @Override public void hide() { clearInput(); if (Gdx.input.getInputProcessor() == processor) Gdx.input.setInputProcessor(null); }
-    @Override public void dispose() { hud.close(); renderer.close(); session.close(); map.close(); }
+    @Override public void dispose() { stories.close(); hud.close(); renderer.close(); session.close(); map.close(); }
 }
