@@ -8,9 +8,14 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import io.github.pyralis.assets.GameAssetDirectory;
+import io.github.pyralis.PyralisGame;
+import io.github.pyralis.input.GameAction;
 import io.github.pyralis.input.InputFrame;
 import io.github.pyralis.input.LibGdxInputAdapter;
 import io.github.pyralis.input.PointerPress;
+import io.github.pyralis.model.CombatEntity;
+import io.github.pyralis.model.PlayableCharacterFactory;
+import io.github.pyralis.progression.CampaignSession;
 import io.github.pyralis.movement.PlayerMovement;
 import io.github.pyralis.world.TiledRoom;
 import io.github.pyralis.world.TiledRoomLoader;
@@ -21,7 +26,7 @@ import java.util.Deque;
 /** Small integration screen proving input, map loading, camera and collision work together. */
 public final class GameScreen implements Screen {
     private static final float PROTOTYPE_MOVE_SPEED = 3.5f;
-    private static final float PLAYER_HITBOX_SIZE = 0.6f;
+    private static final float PLAYER_HITBOX_SIZE = PlayableCharacterFactory.PLAYER_HITBOX_SIZE;
     private static final float FIXED_STEP = 1f / 60f;
     private static final float MAX_FRAME_DELTA = 0.25f;
     private static final int MAX_CATCH_UP_STEPS = 8;
@@ -32,15 +37,27 @@ public final class GameScreen implements Screen {
     private final Deque<PointerPress> pendingClicks = new ArrayDeque<>();
     private final TiledRoom room;
     private final PlayerMovement playerMovement;
+    private final CombatEntity playerEntity;
+    private final CampaignNavigationBar navigation;
+    private final InputMultiplexer inputProcessor;
 
     private Rectangle playerHitbox;
     private WorldPoint lastAimPoint;
     private float accumulatedTime;
 
     public GameScreen() {
+        this(null, null);
+    }
+
+    public GameScreen(CampaignSession campaign) {
+        this(null, campaign);
+    }
+
+    public GameScreen(PyralisGame game, CampaignSession campaign) {
         room = new TiledRoomLoader(GameAssetDirectory.locate()).load("maps/test-room.tmx");
         playerMovement = new PlayerMovement(room.collisionWorld());
         WorldPoint spawn = room.playerSpawn();
+        playerEntity = campaign != null ? PlayableCharacterFactory.create(campaign, spawn) : null;
         playerHitbox = new Rectangle(spawn.x() - PLAYER_HITBOX_SIZE / 2f,
                 spawn.y() - PLAYER_HITBOX_SIZE / 2f,
                 PLAYER_HITBOX_SIZE, PLAYER_HITBOX_SIZE);
@@ -50,11 +67,14 @@ public final class GameScreen implements Screen {
         }
         cameraRig.setMapBounds(room.widthTiles(), room.heightTiles());
         followPlayer();
+        navigation = game == null ? null : new CampaignNavigationBar(game, campaign, this::clearInput);
+        inputProcessor = navigation == null ? new InputMultiplexer(inputAdapter)
+                : new InputMultiplexer(navigation.stage(), inputAdapter);
     }
 
     @Override
     public void show() {
-        Gdx.input.setInputProcessor(new InputMultiplexer(inputAdapter));
+        Gdx.input.setInputProcessor(inputProcessor);
     }
 
     @Override
@@ -63,10 +83,14 @@ public final class GameScreen implements Screen {
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
         InputFrame frame = inputAdapter.captureFrame();
-        pendingClicks.addAll(frame.primaryPresses());
-        updatePlayer(frame.movementDirection(), delta);
-        updateAimPoint();
+        if (navigation != null && frame.actions().contains(GameAction.BACK)) navigation.requestMenu();
+        if (navigation == null || !navigation.blocksGameplay()) {
+            pendingClicks.addAll(frame.primaryPresses());
+            updatePlayer(frame.movementDirection(), delta);
+            updateAimPoint();
+        }
         drawWorld();
+        if (navigation != null) navigation.render(delta);
     }
 
     private void updatePlayer(Vector2 direction, float delta) {
@@ -74,7 +98,12 @@ public final class GameScreen implements Screen {
         int steps = 0;
         while (accumulatedTime >= FIXED_STEP && steps < MAX_CATCH_UP_STEPS) {
             playerHitbox = playerMovement.move(playerHitbox, direction,
-                    PROTOTYPE_MOVE_SPEED, FIXED_STEP);
+                    playerEntity == null ? PROTOTYPE_MOVE_SPEED
+                            : playerEntity.getEffectiveStats().getTotalRunSpeed(), FIXED_STEP);
+            if (playerEntity != null) {
+                playerEntity.getPosition().setX(playerHitbox.x + playerHitbox.width / 2f);
+                playerEntity.getPosition().setY(playerHitbox.y + playerHitbox.height / 2f);
+            }
             followPlayer();
             accumulatedTime -= FIXED_STEP;
             steps++;
@@ -117,28 +146,35 @@ public final class GameScreen implements Screen {
     @Override
     public void resize(int width, int height) {
         cameraRig.resize(width, height);
+        if (navigation != null) navigation.stage().getViewport().update(width, height, true);
+    }
+
+    private void clearInput() {
+        inputAdapter.clear();
+        pendingClicks.clear();
+        lastAimPoint = null;
+        accumulatedTime = 0f;
     }
 
     @Override
     public void pause() {
-        inputAdapter.clear();
-        accumulatedTime = 0f;
+        clearInput();
     }
 
     @Override
     public void resume() {
-        inputAdapter.clear();
-        accumulatedTime = 0f;
+        clearInput();
     }
 
     @Override
     public void hide() {
-        inputAdapter.clear();
+        clearInput();
+        if (Gdx.input.getInputProcessor() == inputProcessor) Gdx.input.setInputProcessor(null);
     }
 
     @Override
     public void dispose() {
-        Gdx.input.setInputProcessor(null);
+        if (navigation != null) navigation.dispose();
         shapeRenderer.dispose();
         room.close();
     }

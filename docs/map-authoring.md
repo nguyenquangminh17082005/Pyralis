@@ -2,6 +2,8 @@
 
 The desktop prototype loads finite orthogonal TMX maps through `TiledRoomLoader`. Use square tiles; each tile is rendered as one world unit regardless of its pixel dimensions. The placeholder is `assets/maps/test-room.tmx`.
 
+Confirmed design, 12 November 2026 (SPEC v1.0): 32x32 source tiles, one-tile-thick walls, main corridors at least two tiles wide. Two ordinary-room templates use the paired-L and four-short-bars references in `art/source/rooms/`. Boss rooms have a closed outer boundary and no blocking interior walls. Room sizes 32x20 / 36x24 remain trial values. Maps/tileset for these references are planned, not yet authored in this documentation update.
+
 ## Required layers
 
 Create these layers with the exact names and types:
@@ -24,6 +26,7 @@ All tile layers must have the same width and height as the map. Spawn rectangles
 - Keep visual-only details on `decoration`, not `walls`.
 - Put spawn rectangles over walkable floor and inside the map. The loader converts their centers to world coordinates, with one world unit per tile.
 - Pixel art textures are switched to nearest-neighbor filtering when the map loads.
+- Validate connectivity between player/enemy spawns and the portal, using the same walls data as collision/pathfinding. Do not use sprite extents as hitboxes: trial player/mob hitboxes are 0.6x0.6 tiles and boss hitboxes 1.2x1.2 tiles.
 - Keep the existing layer names when replacing the placeholder so C, D, and the desktop screen can consume the same map contract.
 
 The loader validates layer types, dimensions, and spawn object shape. It does not yet validate whether every spawn rectangle is over walkable floor, so check that in Tiled and in the first group-authored map review.

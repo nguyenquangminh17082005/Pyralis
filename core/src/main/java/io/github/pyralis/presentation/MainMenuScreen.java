@@ -1,0 +1,93 @@
+package io.github.pyralis.presentation;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.ui.Dialog;
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
+import io.github.pyralis.PyralisGame;
+
+/** Main menu entry point for new/continued campaigns and the class upgrade view. */
+public final class MainMenuScreen extends UiScreen {
+    public MainMenuScreen(PyralisGame game, String message) {
+        super(game);
+        build(message);
+    }
+
+    private void build(String message) {
+        Table root = new Table();
+        root.setFillParent(true);
+        stage.addActor(root);
+
+        Table panel = new Table(game.skin());
+        panel.setBackground(game.skin().getDrawable("panel"));
+        panel.pad(38f, 54f, 34f, 54f);
+        panel.defaults().width(390f).height(48f).pad(5f);
+
+        panel.add(new Label("PYRALIS", game.skin(), "hero")).height(64f).padBottom(2f).row();
+        panel.add(new Label("Kẻ Thắp Lửa Vô Danh", game.skin(), "gold")).height(34f).padBottom(18f).row();
+
+        TextButton newCampaign = new TextButton("Chơi mới", game.skin());
+        newCampaign.addListener(action(this::confirmNewCampaign));
+        panel.add(newCampaign).row();
+
+        TextButton continueCampaign = new TextButton(game.continueLabel(), game.skin(), "small");
+        continueCampaign.setDisabled(!game.canContinue());
+        continueCampaign.addListener(action(game::continueCampaign));
+        panel.add(continueCampaign).row();
+
+        TextButton stats = new TextButton("Chỉ số & Kỹ năng", game.skin());
+        stats.addListener(action(() -> game.showClassStats("fighter")));
+        panel.add(stats).padTop(12f).row();
+
+        TextButton journal = new TextButton("Nhật ký", game.skin());
+        journal.setDisabled(true);
+        panel.add(journal).row();
+
+        TextButton settings = new TextButton("Thiết lập", game.skin());
+        settings.setDisabled(true);
+        panel.add(settings).row();
+
+        TextButton exit = new TextButton("Thoát", game.skin());
+        exit.addListener(action(Gdx.app::exit));
+        panel.add(exit).padTop(12f).row();
+
+        if (message != null && !message.isBlank()) {
+            Label status = new Label(message, game.skin(), "small");
+            status.setWrap(true);
+            panel.add(status).width(390f).height(40f).padTop(8f).row();
+        }
+
+        root.add(panel).width(560f).minHeight(580f);
+    }
+
+    private void confirmNewCampaign() {
+        if (!game.canContinue()) {
+            game.showCharacterSelect("");
+            return;
+        }
+        Dialog dialog = new Dialog("Bắt đầu chiến dịch mới", game.skin()) {
+            @Override
+            protected void result(Object result) {
+                if (Boolean.TRUE.equals(result)) {
+                    game.showCharacterSelect("");
+                }
+            }
+        };
+        dialog.text("Chiến dịch đang lưu sẽ bị thay. Nhật ký truyện đã mở vẫn được giữ.");
+        dialog.button("Tiếp tục", true);
+        dialog.button("Hủy", false);
+        dialog.show(stage);
+    }
+
+    private static ChangeListener action(Runnable callback) {
+        return new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                callback.run();
+            }
+        };
+    }
+}
