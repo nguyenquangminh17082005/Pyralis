@@ -29,8 +29,13 @@ final class GameplayHud implements AutoCloseable {
     private final ProgressBar bossBar;
     private final Table bossPanel;
     private final RewardFlights rewards;
+    private final Label actionFeedback;
+    private float feedbackSeconds;
     GameplayHud(PyralisGame game, RoomPlaySession session, Runnable pause, Runnable aim) {
-        var skin = game.skin(); UiAudio.install(stage, game.audio()); rewards = new RewardFlights(stage, skin);
+        var skin = game.skin();
+        actionFeedback = new Label("", skin, "small");
+        place(actionFeedback, 370, 566, 530, 26);
+        UiAudio.install(stage, game.audio()); rewards = new RewardFlights(stage, skin);
         Table vitals = panel(game, 16, 582, 330, 122);
         String[] styles = {"hp", "mp", "stamina"};
         for (int i = 0; i < 3; i++) {
@@ -79,10 +84,23 @@ final class GameplayHud implements AutoCloseable {
                 .findFirst().map(entity -> entity.getName() + "  " + entity.getHp() + "/" + entity.getMaxHp()).orElse(""));
         equipment.setText("1: HP ×" + campaign.getHpPotions() + "   2: MP ×" + campaign.getManaPotions()
                 + "\n" + itemName(campaign.getWeaponId()) + " · " + itemName(campaign.getArmorId()));
-        skill.setText(aiming ? "Đang ngắm\nHủy: phải" : "CD: —");
+        float cooldown = session.combat().skillRemaining();
+        skill.setText(aiming ? (session.combat().skillReady() ? "Ngắm · sẵn sàng\nHủy: phải" :
+                cooldown > 0 ? String.format(java.util.Locale.ROOT, "Ngắm · %.1fs\nHủy: phải", cooldown) : "Thiếu mana\nHủy: phải") :
+                cooldown > 0 ? String.format(java.util.Locale.ROOT, "CD: %.1fs", cooldown) : session.combat().skillReady() ? "Q: Sẵn sàng" : "Thiếu mana");
         var boss = session.enemies().stream().filter(entity -> entity.getRole() == EnemyRole.BOSS).findFirst();
         bossPanel.setVisible(boss.isPresent());
         boss.ifPresent(entity -> { bossName.setText(entity.getName()); bossBar.setValue((float) entity.getHp() / entity.getMaxHp()); });
+    }
+    void reportAction(io.github.pyralis.combat.ActionResult result) {
+        actionFeedback.setText(switch (result) {
+            case SUCCESS -> "";
+            case OUT_OF_RANGE -> "Mục tiêu ngoài tầm đánh";
+            case BLOCKED -> "Không thể thực hiện: kiểm tra mục tiêu hoặc tường chắn";
+            case ON_COOLDOWN -> "Chưa hồi đòn hoặc kỹ năng";
+            case NOT_ENOUGH_MANA -> "Không đủ mana";
+        });
+        feedbackSeconds = 1.6f;
     }
     void setSoulSnapshot(int saved, int pending) { soul.setText(saved + " ( +" + pending + " )"); }
     private static String itemName(String id) {
@@ -114,6 +132,9 @@ final class GameplayHud implements AutoCloseable {
         return hit != null && hit != stage.getRoot();
     }
     int activeRewards() { return rewards.activeCount(); }
-    void render(float delta) { stage.getViewport().apply(); stage.act(Math.min(delta, 0.05f)); stage.draw(); }
+    void render(float delta) {
+        feedbackSeconds -= Math.max(0, delta);
+        if (feedbackSeconds <= 0) actionFeedback.setText("");
+        stage.getViewport().apply(); stage.act(Math.min(delta, 0.05f)); stage.draw(); }
     @Override public void close() { stage.dispose(); }
 }

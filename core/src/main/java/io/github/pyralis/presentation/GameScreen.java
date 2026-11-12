@@ -6,10 +6,6 @@ import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.math.Vector2;
 import io.github.pyralis.PyralisGame;
 import io.github.pyralis.assets.GameAssetDirectory;
-import io.github.pyralis.combat.ConeSlashSkill;
-import io.github.pyralis.combat.LegacySkillPreviewAdapter;
-import io.github.pyralis.combat.ProjectileSkill;
-import io.github.pyralis.combat.Skill;
 import io.github.pyralis.combat.SkillPreviewSnapshot;
 import io.github.pyralis.combat.Targeting;
 import io.github.pyralis.input.GameAction;
@@ -28,7 +24,7 @@ import io.github.pyralis.world.TiledRoomLoader;
 import io.github.pyralis.world.WorldPoint;
 import java.util.List;
 
-/** E2 room view and shared B/C/D state; combat execution awaits B #2. */
+/** Room view: input requests go through the room-owned combat executor. */
 public final class GameScreen implements Screen {
     private final PyralisGame game;
     private final CameraRig camera = new CameraRig();
@@ -42,7 +38,6 @@ public final class GameScreen implements Screen {
     private final GameplayOverlays overlays;
     private final ViewportInputGate inputGate;
     private final InputMultiplexer processor;
-    private final Skill skill;
     private io.github.pyralis.economy.ShopService shopService;
     private ShopView shopView;
     private final BossStoryController stories;
@@ -63,7 +58,7 @@ public final class GameScreen implements Screen {
         renderer = new RoomWorldRenderer();
         sound = new io.github.pyralis.audio.RoomAudioBridge(session, game.audio());
         camera.setMapBounds(map.widthTiles(), map.heightTiles()); follow();
-        skill = "mage".equals(campaign.getCharacterId()) ? new ProjectileSkill(session.player()) : new ConeSlashSkill(session.player());
+        session.combat().setAudioEventListener(this::acceptCombatAudio);
         hud = new GameplayHud(game, session, this::onEscape, this::toggleAim);
         overlays = new GameplayOverlays(game, hud.stage(), session, flow, this::clearInput,
                 () -> showOverlay(GameplayFlow.Overlay.NONE), this::retry, this::nextRoom, this::openShop);
@@ -89,19 +84,25 @@ public final class GameScreen implements Screen {
             for (PointerPress click : frame.primaryPresses()) {
                 if (!inputGate.contains(click.screenX(), click.screenY()) || flow.blocksGameplay()) continue;
                 WorldPoint point = camera.screenToWorld(click);
-                if (!aiming && session.room().getState() == RoomState.ACTIVE) {
+                if (session.room().getState() != RoomState.ACTIVE) continue;
+                if (aiming) {
+                    var result = session.combat().requestSkill(point);
+                    hud.reportAction(result);
+                    if (result == io.github.pyralis.combat.ActionResult.SUCCESS) { aiming = false; preview = null; }
+                } else {
                     List<CombatEntity> enemies = session.enemies().stream().filter(entity -> entity.isAlive()).map(entity -> (CombatEntity) entity).toList();
                     var selected = Targeting.getTargetAtPosition(new Position(point.x(), point.y()), enemies);
                     target = selected == null ? null : selected.getId();
+                    if (target != null) hud.reportAction(session.combat().requestBasicAttack(target));
                 }
             }
             if (frame.actions().contains(GameAction.INTERACT) && session.portals().canInteract(
                     session.player().getPosition().getX(), session.player().getPosition().getY())) showOverlay(GameplayFlow.Overlay.PORTAL);
         } else { clock.advance(delta, true, () -> {}); movement.setZero(); }
         if (aiming && !flow.blocksGameplay() && inputGate.contains(Gdx.input.getX(), Gdx.input.getY())) {
-            preview = LegacySkillPreviewAdapter.read(skill, session.player(), camera.screenToWorld(
-                    new PointerPress(Gdx.input.getX(), Gdx.input.getY())), session.simulationTime(), map.collisionWorld());
+            preview = session.combat().preview(camera.screenToWorld(new PointerPress(Gdx.input.getX(), Gdx.input.getY())));
         } else preview = null;
+        if (target != null && session.enemies().stream().noneMatch(e -> e.getId() == target && e.isAlive())) target = null;
         sound.update();
         for (var reward : session.room().drainRewardEvents()) {
             sound.reward(reward);

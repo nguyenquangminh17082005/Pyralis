@@ -1,3 +1,5 @@
+> Bản sao local `codex/bcd-local-playtest`: Phase 1 đã nối combat người chơi, hai skill và projectile; quái/boss chưa có AI trong runtime (Phase 3). Xem [kết quả Phase 1](docs/phase1-combat.md) và [kế hoạch](docs/bcd-local-playtest-plan.md).
+
 # Pyralis
 
 Top-down roguelite for the OOP course, built with Java 21, libGDX 1.14.2, Gradle and LWJGL3 3.4.3.

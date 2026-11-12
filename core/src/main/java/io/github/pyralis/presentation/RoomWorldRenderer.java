@@ -16,7 +16,6 @@ import io.github.pyralis.model.CombatEntity;
 import io.github.pyralis.progression.RoomPlaySession;
 import io.github.pyralis.world.TiledRoom;
 import java.util.ArrayList;
-import java.util.Comparator;
 
 /** Renders the entire world to a buffer; grayscale never touches the UI Stage. */
 final class RoomWorldRenderer implements AutoCloseable {
@@ -63,12 +62,16 @@ final class RoomWorldRenderer implements AutoCloseable {
             shapes.setColor(0.75f, 0.55f, 1f, 0.7f);
             shapes.ellipse(portal.x() - 0.4f, portal.y() - 0.12f, 0.8f, 0.33f, 32);
         }
+        for (var projectile : session.combat().projectiles()) {
+            shapes.setColor(projectile.skill() ? Color.ORANGE : Color.CYAN);
+            shapes.circle(projectile.x(), projectile.y(), projectile.radius(), 10);
+        }
         shapes.end();
         batch.setProjectionMatrix(camera.camera().combined); batch.begin();
         ArrayList<CombatEntity> actors = new ArrayList<>();
         actors.add(session.player());
         session.enemies().stream().filter(entity -> entity.isAlive()).forEach(actors::add);
-        actors.sort(Comparator.comparingDouble((CombatEntity entity) -> entity.getPosition().getY()).reversed());
+        actors.sort(io.github.pyralis.combat.Targeting.DRAW_ORDER);
         for (CombatEntity actor : actors) {
             sprites.draw(batch, session.campaign().getCharacterId(), actor,
                     actor == session.player() && walking, actor == session.player() && facingLeft, session.simulationTime());
@@ -82,7 +85,11 @@ final class RoomWorldRenderer implements AutoCloseable {
             var box = RoomPlaySession.hitbox(actor); shapes.setColor(actor == session.player() ? Color.GREEN : Color.CORAL);
             shapes.rect(box.x, box.y, box.width, box.height);
         }
-        if (preview != null) drawPreview(preview);
+        for (var trace : session.combat().traces()) {
+            shapes.setColor(trace.skill() ? Color.ORANGE : Color.GOLD);
+            shapes.arc(trace.x(), trace.y(), trace.range(), trace.angle() - trace.cone() / 2f, trace.cone(), 20);
+        }
+        if (preview != null) drawPreview(preview, session.combat().skillReady());
         shapes.end();
         buffer.end();
         Gdx.gl.glViewport(0, 0, width, height);
@@ -93,8 +100,8 @@ final class RoomWorldRenderer implements AutoCloseable {
         batch.draw(bufferedRegion, 0, 0, width, height);
         batch.end(); batch.setShader(null);
     }
-    private void drawPreview(SkillPreviewSnapshot preview) {
-        shapes.setColor(preview.blocked() ? Color.SALMON : Color.CYAN);
+    private void drawPreview(SkillPreviewSnapshot preview, boolean ready) {
+        shapes.setColor(!ready ? Color.GRAY : preview.blocked() ? Color.SALMON : Color.CYAN);
         var origin = preview.origin();
         if (preview.shape() == SkillPreviewSnapshot.Shape.LINE) {
             shapes.line(origin.x(), origin.y(), preview.end().x(), preview.end().y());

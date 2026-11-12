@@ -1,41 +1,38 @@
 package io.github.pyralis.combat;
 
-public class DamageEvent {
-    private long attackerId ; // id cua nguoi tung don danh
-    private long targetId ; // id cua nguoi bi danh
-    private float damageCoefficient ; // he so sat thuong cua chieu thuc
-    private DamageType damageType ; // kieu tan cong dam hay phep
-    private float timestamp ; // thoi gian xay ra su kien tan cong
+import io.github.pyralis.model.CombatEntity;
 
-    public long getAttackerId() {
-        return attackerId;
+/** Accepted hit; projectile damage captures the attacker's stats when launched. */
+public final class DamageEvent {
+    private final long attackerId, targetId, attackId;
+    private final float coefficient, rawDamage, critRate, critMultiplier, timestamp;
+    private final DamageType type;
+    public DamageEvent(long attackerId, long targetId, float coefficient, DamageType type, float timestamp) {
+        this(attackerId, targetId, 0, coefficient, Float.NaN, 0, 1, type, timestamp);
     }
-
-    public long getTargetId() {
-        return targetId;
+    private DamageEvent(long attackerId, long targetId, long attackId, float coefficient, float rawDamage,
+                        float critRate, float critMultiplier, DamageType type, float timestamp) {
+        this.attackerId = attackerId; this.targetId = targetId; this.attackId = attackId;
+        this.coefficient = coefficient; this.rawDamage = rawDamage; this.critRate = critRate;
+        this.critMultiplier = critMultiplier; this.type = type; this.timestamp = timestamp;
     }
-
-    public float getDamageCoefficient() {
-        return damageCoefficient;
+    public static DamageEvent snapshot(CombatEntity attacker, long targetId, long attackId,
+                                       float coefficient, DamageType type, float timestamp) {
+        var stats = attacker.getEffectiveStats();
+        return fixed(attacker.getId(), targetId, attackId, stats.getTotalAttackPower() * coefficient,
+                stats.getTotalCritRate(), stats.getTotalCritMultiplier(), type, timestamp);
     }
-
-    public DamageType getDamageType() {
-        return damageType;
+    public static DamageEvent fixed(long owner, long target, long attack, float raw, float critRate,
+                                    float critMultiplier, DamageType type, float timestamp) {
+        return new DamageEvent(owner, target, attack, 0, raw, critRate, critMultiplier, type, timestamp);
     }
-
-    public float getTimestamp() {
-        return timestamp;
-    }
-
-    public DamageEvent(long attackerId , long targetId , float damageCoefficient ,
-        DamageType damageType , float timestamp
-    ){
-        this.attackerId = attackerId ;
-        this.targetId = targetId ;
-        this.damageCoefficient = damageCoefficient ;
-        this.damageType = damageType;
-        this.timestamp = timestamp;
-    }
-
-
+    public long getAttackerId() { return attackerId; }
+    public long getTargetId() { return targetId; }
+    public long getAttackId() { return attackId; }
+    public float getDamageCoefficient() { return coefficient; }
+    public float rawDamage() { return rawDamage; }
+    public float critRate() { return critRate; }
+    public float critMultiplier() { return critMultiplier; }
+    public DamageType getDamageType() { return type; }
+    public float getTimestamp() { return timestamp; }
 }

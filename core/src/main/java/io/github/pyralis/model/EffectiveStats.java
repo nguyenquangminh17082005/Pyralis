@@ -16,7 +16,7 @@ public class EffectiveStats {
     }
 
     public float getTotalAttackSpeed(){
-        return this.baseStats.getAttackSpeed() + this.equipment.getWeaponAttackSpeedBonus();
+        return Math.max(.01f, Math.min(5f, this.baseStats.getAttackSpeed() + this.equipment.getWeaponAttackSpeedBonus()));
     }
 
     public int getTotalArmor(){

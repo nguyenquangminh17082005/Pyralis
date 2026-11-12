@@ -25,6 +25,7 @@ public final class RoomPlaySession implements AutoCloseable {
     private final List<EnemyCombatEntity> enemiesView = java.util.Collections.unmodifiableList(enemies);
     private final PortalService portals = new PortalService();
     private final PlayerMovement movement;
+    private final io.github.pyralis.combat.RoomCombatRuntime combat;
     private float simulationTime;
 
     public RoomPlaySession(CampaignSession campaign, RoomDefinition definition,
@@ -51,9 +52,12 @@ public final class RoomPlaySession implements AutoCloseable {
             enemies.add(enemy);
         }
         room.completeSpawn(enemies.stream().map(EnemyCombatEntity::getId).toList());
+        combat = new io.github.pyralis.combat.RoomCombatRuntime(player, enemies, geometry.collision(),
+                room.getRoomInstanceId(), () -> room.getState() == RoomState.ACTIVE);
     }
 
     public void tick(float delta, Vector2 direction) {
+        if (!Float.isFinite(delta) || delta < 0) throw new IllegalArgumentException("Invalid tick delta");
         RoomState state = room.getState();
         if (state == RoomState.FAILED || state == RoomState.STORY || state == RoomState.VICTORY
                 || state == RoomState.TRANSITIONING || state == RoomState.DISPOSED) return;
@@ -69,7 +73,10 @@ public final class RoomPlaySession implements AutoCloseable {
             player.getPosition().setX(moved.x + moved.width / 2f);
             player.getPosition().setY(moved.y + moved.height / 2f);
         }
+        if (room.getState() == RoomState.ACTIVE) combat.update(delta, simulationTime);
+        RoomState beforeFinish = room.getState();
         room.finishCombatTick(!player.getVitals().isDead(), campaign);
+        if (beforeFinish == RoomState.ACTIVE && room.getState() != RoomState.ACTIVE) combat.stop();
         if (room.markPortalPreparedOnce() && definition.nextRoomId() != null) {
             portals.prepare(definition.id(), definition.chapterId(), definition.nextRoomId(),
                     definition.nextChapterId(), geometry.portalSpawn().x(), geometry.portalSpawn().y());
@@ -91,6 +98,7 @@ public final class RoomPlaySession implements AutoCloseable {
         var vitals = player.getVitals();
         return new VitalsDto(vitals.getHp(), vitals.getMana(), vitals.getStamina());
     }
+    public io.github.pyralis.combat.RoomCombatRuntime combat() { return combat; }
     public CampaignSession campaign() { return campaign; }
     public RoomDefinition definition() { return definition; }
     public RoomSession room() { return room; }
@@ -100,6 +108,7 @@ public final class RoomPlaySession implements AutoCloseable {
     public RoomGeometry geometry() { return geometry; }
     public float simulationTime() { return simulationTime; }
     @Override public void close() {
+        combat.close();
         portals.releaseActivePortal();
         enemies.forEach(entity -> entity.setDeathListener(null));
         room.dispose();
