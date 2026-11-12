@@ -86,6 +86,8 @@ Nhánh `codex/part-e2-presentation` đã push; [PR #9](https://github.com/nguyen
 
 ## E4 — Truyện, nhật ký và luồng sau boss
 
+[PR #11](https://github.com/nguyenquangminh17082005/Pyralis/pull/11) đang mở từ `codex/part-e4-story` vào E3; B/C/D được yêu cầu review. Chưa merge.
+
 **Trạng thái 12/11:** E4.1–5 đã nối reader/journal/transaction thật trên `codex/part-e4-story`, 57test và native smoke qua. Nội dung viết theo outline SPEC với sự đồng ý của người dùng. Chờ B/C/D review và lượt chơi combat thật; chưa coi fixture là nghiệm thu toàn game. Chi tiết tại [e4-story.md](e4-story.md).
 
 **Mục tiêu:** truyện là nội dung đọc được, lưu mở khóa và xem lại được trong phiên chơi thật.

@@ -2,6 +2,8 @@
 
 12/11/2026. Nhánh `codex/part-e4-story`, từ E3 `02c7273`. Người dùng đã đồng ý viết theo outline SPEC vì file cốt truyện gốc ở Downloads không còn đọc được. Lời văn mới là bản chuyển thể của outline đã chốt, không được ghi là trích nguyên văn file gốc.
 
+[PR E4 #11](https://github.com/nguyenquangminh17082005/Pyralis/pull/11) đang mở vào `codex/part-e3-economy`, đã yêu cầu B/C/D review. Chưa merge. [Đọc lời văn ba ký ức](story-content.md); bản runtime vẫn lấy từ JSON.
+
 ## Nội dung và dữ liệu
 
 Nguồn chỉnh sửa: `assets/data/stories.json`, schema1 độc lập save schema2. StoryCatalog kiểm tra đủ ba ID/chapter/boss đúng thứ tự, title/paragraph không rỗng:
