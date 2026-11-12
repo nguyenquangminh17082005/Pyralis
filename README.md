@@ -28,22 +28,32 @@ The archive is written to lwjgl3/build/distributions. Extract it and run the pyr
 
 - The app opens the main menu. New Game selects Fighter/Mage; Continue restores the chapter checkpoint. Journal/settings and upgrade purchases are pending later E phases.
 - WASD: move. Diagonal movement is normalized.
-- Left mouse button: show the world-space aim point used by click-to-target combat. Combat itself belongs to the combat module and is not implemented here.
-- Esc / Về menu: confirm return to the menu; a subsequent Continue restores the chapter checkpoint.
+- Left mouse button: select an enemy by B's hitbox. Attack/cast execution is pending the B/C combat API.
+- Q: show skill range; Q/right-click cancel. Mage preview uses A's wall raycast.
+- Esc: pause/resume. Losing focus pauses and waits for an explicit resume.
+- E near an active portal: open next-room choices. Shop transactions are pending E3.
 
 ## E1 integration review
 
-The `codex/integration-abcd` branch imports B/C/D source onto A's desktop foundation. The shared model/packages compile together; the playable scene still uses A's test map and placeholder player. Combat/AI/progression loops are not fully connected.
+The `codex/integration-abcd` branch imports B/C/D source onto A's desktop foundation. The shared model/packages compile together. Combat/AI/progression loops are not fully connected; B/C/D requests remain open.
 
 - [E1 validation](docs/e1-validation.md): 15 tests and a hidden-window native menu/New/Continue check.
 - [B/C/D review requests](docs/review-requests/README.md): API gaps, owners, and review tracking.
 - Run `.\tools\preview-e1.ps1` for the desktop check with an isolated save directory and screenshots.
 
+## E2 presentation review
+
+`codex/part-e2-presentation` adds three authored maps, source-derived sprite rendering, real resource/room/boss HUD, target and typed legacy skill previews, pause/focus input gates, D portal/room transitions and world-only grayscale on death. Enemy AI/cast, cooldown, Soul/reward events and shop transactions remain pending their owner APIs.
+
+- [E2 scope, validation and screenshots](docs/e2-presentation.md): 24 passing tests and native desktop smoke, with fixtures clearly separated from production behavior.
+- `.\tools\build-room-assets.ps1` regenerates tiles, maps, layout previews and Soul icon.
+- `.\tools\preview-e2.ps1` runs the isolated hidden-window check. The app uses the authored maps instead of the A placeholder scene.
+
 ## Project layout
 
 - core: game-independent movement, input frame, Tiled map loading and collision.
 - lwjgl3: desktop launcher and the first playable integration screen.
-- assets/maps: placeholder room map, replaceable with Tiled-authored maps that keep the agreed layer names.
+- assets/maps: two normal room templates and an open boss room with the agreed A layer names; the historical test-room is retained as a reference.
 - docs/map-authoring.md: required Tiled layers, spawn object rules and desktop packaging notes.
 - docs/part-a-checklist.md: scope and handoff checklist for member A.
 - assets/textures/characters and assets/data/animations: normalized fighter/mage sheets and animation definitions.

@@ -50,7 +50,7 @@ Lướt dùng pose hiện tại/idle; nhận sát thương nhấp nháy bằng r
 3. E dùng frame 0 để làm ảnh chọn nhân vật; crop theo ô có sẵn và dùng Nearest. E có thể tải các texture chung bằng AssetManager theo quy ước của nhóm.
 4. Khi vẽ ở tỉ lệ 32 pixel/world unit, toàn ô 64 pixel tương ứng 2×2 world unit; vị trí hiển thị neo theo chân và không thay đổi hitbox 0,6×0,6 tile.
 
-Các file này chuẩn bị asset; prototype hiện tại vẫn dùng player placeholder cho tới khi B nối renderer/trạng thái nhân vật. Không cần sửa input, collision hay CombatSystem để xem GIF.
+E2 đã nối WorldSpriteBank vào GameScreen: đọc JSON/cell/origin và dùng Nearest, animation idle/walk theo simulation time. Combat animation/state B/C còn chờ API; GIF vẫn chỉ là bản xem độc lập. Xem `e2-presentation.md`.
 
 ## Tạo lại và kiểm tra
 

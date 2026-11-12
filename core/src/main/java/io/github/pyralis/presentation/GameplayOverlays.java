@@ -1,0 +1,76 @@
+package io.github.pyralis.presentation;
+
+import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.ui.Dialog;
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import io.github.pyralis.PyralisGame;
+import io.github.pyralis.progression.RoomPlaySession;
+
+/** Modals read D's portal state and delegate commands back to the scene. */
+final class GameplayOverlays {
+    private final PyralisGame game;
+    private final Stage stage;
+    private final RoomPlaySession session;
+    private final GameplayFlow flow;
+    private final Runnable clearInput, resume, retry, next;
+    private GameplayFlow.Overlay shown = GameplayFlow.Overlay.NONE;
+    private Dialog dialog;
+    GameplayOverlays(PyralisGame game, Stage stage, RoomPlaySession session, GameplayFlow flow,
+                     Runnable clearInput, Runnable resume, Runnable retry, Runnable next) {
+        this.game = game; this.stage = stage; this.session = session; this.flow = flow;
+        this.clearInput = clearInput; this.resume = resume; this.retry = retry; this.next = next;
+    }
+    void sync() {
+        var desired = flow.overlay();
+        if (desired == GameplayFlow.Overlay.FAILURE && flow.grayscale() < 1f) return;
+        if (shown == desired) return;
+        if (dialog != null) { dialog.hide(null); dialog = null; }
+        shown = desired;
+        if (desired == GameplayFlow.Overlay.NONE) return;
+        String title = switch (desired) {
+            case PAUSE -> "Tạm dừng"; case PORTAL -> "Cổng dịch chuyển";
+            case FAILURE -> "Thất bại"; case VICTORY -> "Chiến thắng";
+            case STORY -> "Ký ức đã mở"; default -> "";
+        };
+        dialog = new Dialog(title, game.skin()) {
+            @Override protected void result(Object value) {
+                clearInput.run();
+                if ("resume".equals(value)) resume.run();
+                if ("retry".equals(value)) retry.run();
+                if ("next".equals(value)) next.run();
+                if ("menu".equals(value)) game.showMainMenu("");
+            }
+            @Override public void hide() { super.hide(null); }
+        };
+        dialog.getContentTable().pad(28);
+        dialog.padTop(38);
+        dialog.getButtonTable().pad(14).defaults().minWidth(160).height(44).pad(5);
+        switch (desired) {
+            case PAUSE -> {
+                dialog.text("Tiếp tục chơi khi sẵn sàng.\nVề menu sẽ bỏ tiến trình chưa lưu trong chương.");
+                dialog.button("Chơi tiếp", "resume"); dialog.button("Về menu", "menu");
+            }
+            case PORTAL -> {
+                var handle = session.portals().getActivePortalHandle();
+                dialog.text("Chương " + handle.sourceChapterId().replace("chapter_", "")
+                        + " · Phòng kế: " + handle.nextRoomId().substring(4));
+                dialog.button("Đi tiếp", "next");
+                TextButton shop = new TextButton(session.campaign().isShopUnlocked()
+                        ? "Shop · Chưa khả dụng" : "Shop · Sau phòng 2", game.skin(), "small");
+                shop.setDisabled(true); dialog.getButtonTable().add(shop).minWidth(210).height(44).pad(5);
+                dialog.button("Hủy", "resume");
+            }
+            case FAILURE -> {
+                dialog.text("Bạn đã gục ngã.\nThử lại sẽ trở về checkpoint đầu chương.\nVàng và Mảnh Hồn chưa lưu trong chương sẽ mất.");
+                dialog.button("Thử lại chương", "retry"); dialog.button("Về menu", "menu");
+            }
+            case VICTORY -> { dialog.text("Ngọn lửa vẫn còn cháy."); dialog.button("Về menu", "menu"); }
+            case STORY -> { dialog.text("Một ký ức mới đã được mở.\nNhật ký truyện sẽ có trong bản tiếp theo."); dialog.button("Về menu", "menu"); }
+            default -> { }
+        }
+        dialog.show(stage, null);
+        dialog.pack();
+        dialog.setPosition((stage.getWidth() - dialog.getWidth()) / 2f,
+                (stage.getHeight() - dialog.getHeight()) / 2f);
+    }
+}
