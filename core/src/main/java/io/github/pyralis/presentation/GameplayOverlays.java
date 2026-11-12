@@ -15,6 +15,8 @@ final class GameplayOverlays {
     private final Runnable clearInput, resume, retry, next, shop;
     private GameplayFlow.Overlay shown = GameplayFlow.Overlay.NONE;
     private Dialog dialog;
+    private boolean settingsActive;
+    boolean settingsOpen() { return settingsActive; }
     GameplayOverlays(PyralisGame game, Stage stage, RoomPlaySession session, GameplayFlow flow,
                      Runnable clearInput, Runnable resume, Runnable retry, Runnable next, Runnable shop) {
         this.game = game; this.stage = stage; this.session = session; this.flow = flow;
@@ -43,6 +45,7 @@ final class GameplayOverlays {
                 if ("journal".equals(value)) game.showJournal();
                 if ("new".equals(value)) game.showCharacterSelect("");
                 if ("menu".equals(value)) game.showMainMenu("");
+                if ("settings".equals(value)) showSettings();
             }
             @Override public void hide() { super.hide(null); }
         };
@@ -52,7 +55,7 @@ final class GameplayOverlays {
         switch (desired) {
             case PAUSE -> {
                 dialog.text("Tiếp tục chơi khi sẵn sàng.\nVề menu sẽ bỏ tiến trình chưa lưu trong chương.");
-                dialog.button("Chơi tiếp", "resume"); dialog.button("Về menu", "menu");
+                dialog.button("Chơi tiếp", "resume"); dialog.button("Âm lượng", "settings"); dialog.button("Về menu", "menu");
             }
             case PORTAL -> {
                 var handle = session.portals().getActivePortalHandle();
@@ -79,4 +82,12 @@ final class GameplayOverlays {
         dialog.setPosition((stage.getWidth() - dialog.getWidth()) / 2f,
                 (stage.getHeight() - dialog.getHeight()) / 2f);
     }
+    private void showSettings() {
+        settingsActive = true;
+        Dialog settings = new Dialog("Âm lượng · Trận đấu đang tạm dừng", game.skin()); settings.padTop(38);
+        settings.getContentTable().add(new AudioSettingsPanel(game, () -> { settings.hide(null); settingsActive = false; refresh(); }));
+        settings.show(stage, null); settings.pack();
+        settings.setPosition((stage.getWidth() - settings.getWidth()) / 2, (stage.getHeight() - settings.getHeight()) / 2);
+    }
+
 }

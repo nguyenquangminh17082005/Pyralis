@@ -78,11 +78,13 @@ final class ShopView {
         };
         confirmation.padTop(38); confirmation.text(old.name() + " -> " + item.name() + "\n" + stats(item) + "\nGiá: " + item.price() + " vàng");
         confirmation.getContentTable().pad(24); confirmation.getButtonTable().pad(14);
-        confirmation.button("Đồng ý", true); confirmation.button("Hủy", false); confirmation.show(stage, null);
+        confirmation.button("Đồng ý", true); confirmation.button("Hủy", false);
+        confirmation.getButtonTable().getCells().get(0).getActor().setName("audio-transaction"); confirmation.show(stage, null);
         confirmation.pack(); confirmation.setPosition((stage.getWidth() - confirmation.getWidth()) / 2, (stage.getHeight() - confirmation.getHeight()) / 2);
     }
     private void purchase(EconomyCatalog.Item item, long quote) {
         var result = service.purchase(item.id(), quote); message = result.message();
+        game.audio().ui(result.success() ? "shop-buy" : "ui-denied");
         if (result.success()) changed.run();
         Gdx.app.postRunnable(this::show);
     }

@@ -1,0 +1,32 @@
+PYRALIS — Kẻ Thắp Lửa Vô Danh
+Đồ án OOP · Java, libGDX, Gradle
+Nhóm Pyralis · 5 thành viên
+
+Thiết kế và phát triển
+A: nền desktop, input, camera, map/collision.
+B: nhân vật, chỉ số và chiến đấu.
+C: quái, boss và AI.
+D: phòng/chapter, checkpoint và lưu tiến trình.
+E: giao diện, shop, truyện, âm thanh và ghép asset.
+Codex hỗ trợ thiết kế asset, triển khai và kiểm tra tích hợp.
+
+Hình ảnh
+Đấu sĩ/pháp sư gốc: người dùng tạo bằng Meta AI, cung cấp cho nhóm.
+Quái, boss, hiệu ứng và UI/icon: tạo với image_gen trong Codex theo thiết kế nhóm; nguồn/prompt trong art/source.
+Chuẩn hóa spritesheet/atlas và font tiêu đề Pyralis Ember: công cụ Java gốc trong tools.
+Tile phòng và icon Mảnh Hồn: thiết kế bằng Java pixel primitives; ảnh layout chỉ dùng tham khảo, không làm texture.
+
+Font
+Noto Sans — Noto Project, SIL Open Font License 1.1.
+Giấy phép đi kèm: assets/ui/fonts/OFL-NotoSans.txt.
+Pyralis Ember — thiết kế lưới pixel gốc của dự án.
+
+Âm thanh và truyện
+20 SFX: tổng hợp nguyên bản bằng RetroSynth/SfxCatalog, không dùng sample thu âm bên ngoài.
+Embers Loop: nhạc nền tổng hợp gốc, 16 giây; BuildAmbientMusic.java.
+Ba ký ức: lời văn mới từ outline SPEC đã được nhóm chọn, có Codex hỗ trợ biên soạn.
+
+Thư viện
+libGDX — Apache License 2.0.
+LWJGL — BSD 3-Clause.
+Thông tin nguồn chi tiết: docs/credits.md và tài liệu đi kèm dự án.

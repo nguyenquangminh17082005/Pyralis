@@ -46,6 +46,7 @@ public final class GameScreen implements Screen {
     private io.github.pyralis.economy.ShopService shopService;
     private ShopView shopView;
     private final BossStoryController stories;
+    private final io.github.pyralis.audio.RoomAudioBridge sound;
     private Long target;
     private boolean aiming;
     private SkillPreviewSnapshot preview;
@@ -60,6 +61,7 @@ public final class GameScreen implements Screen {
         try { session = new RoomPlaySession(campaign, definition, map.geometry(), entryVitals); }
         catch (RuntimeException error) { map.close(); throw error; }
         renderer = new RoomWorldRenderer();
+        sound = new io.github.pyralis.audio.RoomAudioBridge(session, game.audio());
         camera.setMapBounds(map.widthTiles(), map.heightTiles()); follow();
         skill = "mage".equals(campaign.getCharacterId()) ? new ProjectileSkill(session.player()) : new ConeSlashSkill(session.player());
         hud = new GameplayHud(game, session, this::onEscape, this::toggleAim);
@@ -72,13 +74,15 @@ public final class GameScreen implements Screen {
         inputGate = new ViewportInputGate(camera.viewport(), flow::blocksGameplay, () -> Gdx.graphics.getHeight(), hud::blocksPointer);
         processor = new InputMultiplexer(hud.stage(), inputGate, input);
     }
-    @Override public void show() { Gdx.input.setInputProcessor(processor); }
+    @Override public void show() { game.audio().setCombatBlocked(false); Gdx.input.setInputProcessor(processor); }
     @Override public void render(float delta) {
         syncState();
         var frame = input.captureFrame();
         if (!flow.blocksGameplay()) {
             if (frame.actions().contains(GameAction.TOGGLE_SKILL_AIM)) toggleAim();
             if (!frame.secondaryPresses().isEmpty()) { aiming = false; preview = null; }
+            if (frame.actions().contains(GameAction.USE_HEALTH_POTION)) usePotion(true);
+            if (frame.actions().contains(GameAction.USE_MANA_POTION)) usePotion(false);
             movement = frame.movementDirection();
             clock.advance(delta, false, () -> { session.tick(FixedStepClock.STEP, movement); syncState(); });
             follow();
@@ -98,7 +102,9 @@ public final class GameScreen implements Screen {
             preview = LegacySkillPreviewAdapter.read(skill, session.player(), camera.screenToWorld(
                     new PointerPress(Gdx.input.getX(), Gdx.input.getY())), session.simulationTime(), map.collisionWorld());
         } else preview = null;
+        sound.update();
         for (var reward : session.room().drainRewardEvents()) {
+            sound.reward(reward);
             var origin = session.enemies().stream().filter(enemy -> enemy.getId() == reward.entityId())
                     .findFirst().map(enemy -> new WorldPoint(enemy.getPosition().getX(), enemy.getPosition().getY()))
                     .orElse(session.geometry().portalSpawn());
@@ -122,6 +128,7 @@ public final class GameScreen implements Screen {
     }
     private void follow() { camera.follow(new WorldPoint(session.player().getPosition().getX(), session.player().getPosition().getY())); }
     private void onEscape() {
+        if (overlays.settingsOpen()) return;
         if (aiming) { aiming = false; preview = null; return; }
         if (flow.overlay() == GameplayFlow.Overlay.NONE) showOverlay(GameplayFlow.Overlay.PAUSE);
         else if (flow.overlay() == GameplayFlow.Overlay.PAUSE || flow.overlay() == GameplayFlow.Overlay.PORTAL) showOverlay(GameplayFlow.Overlay.NONE);
@@ -129,9 +136,15 @@ public final class GameScreen implements Screen {
     private void toggleAim() { if (!flow.blocksGameplay() && session.room().getState() == RoomState.ACTIVE) aiming = !aiming; }
     private void showOverlay(GameplayFlow.Overlay next) {
         if (flow.overlay() == next) return;
-        flow.show(next); clearInput();
+        flow.show(next); clearInput(); game.audio().setCombatBlocked(flow.blocksGameplay());
+        if (next == GameplayFlow.Overlay.FAILURE || next == GameplayFlow.Overlay.VICTORY) sound.outcome(next == GameplayFlow.Overlay.VICTORY);
     }
     private void clearInput() { input.clear(); clock.clear(); aiming = false; preview = null; target = null; movement.setZero(); }
+    private void usePotion(boolean hp) {
+        if (io.github.pyralis.economy.PotionService.use(session, hp)) game.audio().ui(hp ? "potion-hp" : "potion-mp");
+        else game.audio().ui("ui-denied");
+    }
+    public boolean acceptCombatAudio(io.github.pyralis.audio.CombatAudioEvent event) { return sound.accept(event, flow.blocksGameplay()); }
     private void retry() { clearInput(); game.retryChapter(session.campaign()); }
     private io.github.pyralis.progression.TransitionContext portalContext(boolean viaShop) {
         var handle = session.portals().getActivePortalHandle();
@@ -158,7 +171,7 @@ public final class GameScreen implements Screen {
         var context = flow.overlay() == GameplayFlow.Overlay.SHOP && shopService != null ? shopService.context() : portalContext(false);
         if (context == null) return;
         var result = new io.github.pyralis.progression.CampaignTransactions(game.saves()).advance(session.campaign(), session.room(), context);
-        if (!result.success()) { errorDialog(result.messageVi()); return; }
+        if (!result.success()) { game.audio().ui("ui-denied"); errorDialog(result.messageVi()); return; }
         if (shopView != null) shopView.hide();
         session.portals().releaseActivePortal();
         clearInput(); game.openRoom(session.campaign(), context.isCrossChapter() ? null : session.currentVitals());
@@ -181,6 +194,6 @@ public final class GameScreen implements Screen {
     @Override public void resize(int width, int height) { camera.resize(width, height); hud.stage().getViewport().update(width, height, true); }
     @Override public void pause() { stories.pause(); if (!flow.blocksGameplay()) showOverlay(GameplayFlow.Overlay.PAUSE); clearInput(); }
     @Override public void resume() { clearInput(); }
-    @Override public void hide() { clearInput(); if (Gdx.input.getInputProcessor() == processor) Gdx.input.setInputProcessor(null); }
+    @Override public void hide() { game.audio().setCombatBlocked(true); clearInput(); if (Gdx.input.getInputProcessor() == processor) Gdx.input.setInputProcessor(null); }
     @Override public void dispose() { stories.close(); hud.close(); renderer.close(); session.close(); map.close(); }
 }

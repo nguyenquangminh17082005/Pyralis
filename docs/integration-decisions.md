@@ -48,9 +48,9 @@ Snapshot từ lần kiểm tra GitHub 12/11/2026, không khẳng định là com
 
 These hashes were refreshed from GitHub at the start of E1. Source branches remain unchanged. No per-branch tests were run.
 
-## Current E4 status
+## Current E5 status
 
-E3 adds schema2/profile Soul/ranks, validated per-death rewards, 8-card shop and menu upgrades with atomic persistence. E4 adds authored story data, measured static/credits reader, unlock-save gate and read-only journal/final victory flow; see [e4-story.md](e4-story.md). See [e3-economy.md](e3-economy.md). These adapters are implemented for owner review, not yet accepted/merged. Combat/AI/cooldown remain pending B/C; price/difficulty playtest remains open. The E1 observations below are historical, not the current economy behavior.
+E3 adds schema2/profile Soul/ranks, validated per-death rewards, 8-card shop and menu upgrades with atomic persistence. E4 adds authored story data, measured static/credits reader, unlock-save gate and read-only journal/final victory flow; see [e4-story.md](e4-story.md). See [e3-economy.md](e3-economy.md). These adapters are implemented for owner review, not yet accepted/merged. Combat/AI/cooldown remain pending B/C; price/difficulty playtest remains open. E5 now adds audio/settings/music/credits and real potion use; see [e5-audio.md](e5-audio.md). The E1 observations below are historical, not the current economy/UI behavior.
 
 ## E1 implementation status (historical)
 

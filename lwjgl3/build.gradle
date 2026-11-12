@@ -29,6 +29,12 @@ tasks.named('run') {
 distributions {
     main {
         contents {
+            from(rootProject.file('tools/distribution/pyralis-review.bat')) { into 'bin' }
+            from(rootProject.file('tools/distribution/README-REVIEW.txt'))
+            from(rootProject.file('docs')) {
+                include 'e5-audio.md', 'credits.md', 'sound-effects.md'
+                into 'docs'
+            }
             from(rootProject.file('assets')) {
                 into 'assets'
             }

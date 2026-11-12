@@ -45,3 +45,15 @@ Chi tiết phạm vi đã chạy thật và phần còn chờ tại [e2-presenta
 | D | [Request #4](https://github.com/nguyenquangminh17082005/Pyralis/issues/4#issuecomment-6826120328) | Unlock-save gate, stale checkpoint guard, source shop/final bank và read-only replay |
 
 57 test và native reader/journal/IO retry đã qua; xem [e4-story.md](../e4-story.md) và [lời văn](../story-content.md). Không coi fixture damage/traversal là nghiệm thu combat thật hoặc owner đã accept. Các request và PR nguồn vẫn giữ nguyên.
+
+## E5 — cập nhật ngày12/11/2026
+
+[PR E5 #12](https://github.com/nguyenquangminh17082005/Pyralis/pull/12) từ `codex/part-e5-audio` vào `codex/part-e4-story` đang mở, chưa merge. Cả B/C/D đã được yêu cầu review; không thay các nhánh riêng của họ.
+
+| Phần | Cập nhật đã gửi | Cần review |
+|---|---|---|
+| B | [Request #2](https://github.com/nguyenquangminh17082005/Pyralis/issues/2#issuecomment-6829100434) | PotionService/Vitals và accepted-action Consumer audio; không gửi từ click/pose |
+| C | [Request #3](https://github.com/nguyenquangminh17082005/Pyralis/issues/3#issuecomment-6829101447) | Enemy-shot/boss-warning callback, không lặp death; nghe mix trong combat thật |
+| D | [Request #4](https://github.com/nguyenquangminh17082005/Pyralis/issues/4#issuecomment-6829102487) | Portal/reward/outcome ownership; settings/review profile độc lập save |
+
+69 test, real-audio native từ ZIP và E4 regression qua; chi tiết tại [e5-audio.md](../e5-audio.md). E5 còn mở cho combat/AI thật, nghe loa/tai nghe và máy thứ hai; gửi request không đồng nghĩa owner đã accept.

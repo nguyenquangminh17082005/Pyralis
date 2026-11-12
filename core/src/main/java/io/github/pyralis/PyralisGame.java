@@ -26,6 +26,8 @@ public final class PyralisGame extends Game {
     private static final String FIRST_CHAPTER_ID = "chapter_1";
     private static final String FIRST_ROOM_ID = "c1_r1";
 
+    private io.github.pyralis.audio.AudioService audio;
+    private io.github.pyralis.audio.SettingsRepository settings;
     private Skin skin;
     private SaveRepository saveRepository;
     private Path assetsDirectory;
@@ -41,8 +43,22 @@ public final class PyralisGame extends Game {
         String saveDirectory = System.getProperty("pyralis.saveDir");
         saveRepository = saveDirectory == null ? new SaveRepository()
                 : new SaveRepository(Path.of(saveDirectory));
-        showMainMenu("");
+        var catalog = new io.github.pyralis.audio.AudioCatalog(asset("data/audio.json").readString("UTF-8"));
+        Path settingsDirectory = saveDirectory == null ? SaveRepository.resolveDefaultSaveDir() : Path.of(saveDirectory);
+        settings = new io.github.pyralis.audio.SettingsRepository(settingsDirectory, catalog.defaults());
+        var loadedSettings = settings.load();
+        audio = new io.github.pyralis.audio.AudioService(catalog,
+                new io.github.pyralis.audio.LibGdxAudioOutput(assetsDirectory, catalog), loadedSettings.settings(), () -> System.nanoTime() / 1_000_000_000.0);
+        showMainMenu(loadedSettings.message());
     }
+
+    public io.github.pyralis.audio.AudioService audio() { return audio; }
+    public io.github.pyralis.audio.SettingsRepository settings() { return settings; }
+    public void showSettings() { navigate(new io.github.pyralis.presentation.SettingsScreen(this)); }
+    public void showCredits() { navigate(new io.github.pyralis.presentation.CreditsScreen(this)); }
+    @Override public void render() { if (audio != null) audio.update(); super.render(); }
+    @Override public void pause() { if (audio != null) audio.focus(false); super.pause(); }
+    @Override public void resume() { super.resume(); if (audio != null) audio.focus(true); }
 
     public SaveRepository saves() { return saveRepository; }
 
@@ -158,6 +174,7 @@ public final class PyralisGame extends Game {
         // Finish the current Stage event/draw before disposing its resources.
         Gdx.app.postRunnable(() -> {
             Screen previous = getScreen();
+            audio.newScene();
             setScreen(nextScreen);
             if (previous != null) previous.dispose();
         });
@@ -168,6 +185,7 @@ public final class PyralisGame extends Game {
         Screen previous = getScreen();
         setScreen(null);
         if (previous != null) previous.dispose();
+        if (audio != null) audio.close();
         if (skin != null) {
             skin.dispose();
             skin = null;

@@ -65,6 +65,15 @@ The `codex/integration-abcd` branch imports B/C/D source onto A's desktop founda
 - `.\tools\preview-e4.ps1` verifies three memories, actual glyph coverage, pause/focus, manual replay, save failures/retry, final victory, new game and resize.
 - Combat/AI remains pending B/C. E4 UI/transactions are implemented for owner review; native fixture damage does not establish real combat or balance.
 
+## E5 audio and review package
+
+`codex/part-e5-audio` adds a scene-owned audio bridge with20 cached SFX, streamed original music, master/SFX/music settings in Menu/Pause and Credits (including the user-confirmed Meta AI character sources). Keys1/2 consume HP/MP potions only when useful. Audio never changes rewards or gameplay time.
+
+- [E5 scope, event API and validation](docs/e5-audio.md):69 passing tests, real-audio native smoke and E4 regression.
+- `.\tools\preview-e5.ps1 -FromZip` checks a freshly unpacked desktop ZIP using an isolated save and actual audio device.
+- After extracting the entire ZIP, Windows reviewers can open `bin/pyralis-review.bat` (Java21+) to use a separate Pyralis-Review profile.
+- Combat/AI and eight accepted-action audio callbacks still await B/C. Human listening, second-PC verification and a fully playable two-class campaign remain open; no runtime kill/win/budget cheats were added.
+
 ## Project layout
 
 - core: game-independent movement, input frame, Tiled map loading and collision.

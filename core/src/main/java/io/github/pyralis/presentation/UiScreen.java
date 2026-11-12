@@ -18,6 +18,7 @@ abstract class UiScreen implements Screen {
     UiScreen(PyralisGame game) {
         this.game = game;
         this.stage = new Stage(new FitViewport(DESIGN_WIDTH, DESIGN_HEIGHT));
+        UiAudio.install(stage, game.audio());
     }
 
     @Override
