@@ -85,12 +85,13 @@ public class RoomSession {
     }
 
     public RoomTickOutcome finishCombatTick(boolean playerAlive, CampaignSession campaign) {
-        if (state != RoomState.ACTIVE) {
-            return RoomTickOutcome.NONE;
-        }
-        if (!playerAlive) {
+        if (!playerAlive && (state == RoomState.ACTIVE || state == RoomState.LOADING
+                || state == RoomState.PORTAL_READY)) {
             state = RoomState.FAILED;
             return RoomTickOutcome.PLAYER_FAILED;
+        }
+        if (state != RoomState.ACTIVE) {
+            return RoomTickOutcome.NONE;
         }
         if (!canClear(true)) {
             return RoomTickOutcome.NONE;

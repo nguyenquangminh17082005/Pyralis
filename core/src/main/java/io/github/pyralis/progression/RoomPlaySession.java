@@ -1,0 +1,107 @@
+package io.github.pyralis.progression;
+
+import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.math.Vector2;
+import io.github.pyralis.model.CombatEntity;
+import io.github.pyralis.model.EnemyCombatEntity;
+import io.github.pyralis.model.EntityFactory;
+import io.github.pyralis.model.PlayableCharacterFactory;
+import io.github.pyralis.movement.PlayerMovement;
+import io.github.pyralis.persistence.SaveDtos.VitalsDto;
+import io.github.pyralis.world.PortalService;
+import io.github.pyralis.world.RoomGeometry;
+import io.github.pyralis.world.WorldPoint;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Connects existing B entities, C spawning and D room/portal state without a second wallet. */
+public final class RoomPlaySession implements AutoCloseable {
+    private final CampaignSession campaign;
+    private final RoomDefinition definition;
+    private final RoomGeometry geometry;
+    private final RoomSession room;
+    private final CombatEntity player;
+    private final List<EnemyCombatEntity> enemies = new ArrayList<>();
+    private final List<EnemyCombatEntity> enemiesView = java.util.Collections.unmodifiableList(enemies);
+    private final PortalService portals = new PortalService();
+    private final PlayerMovement movement;
+    private float simulationTime;
+
+    public RoomPlaySession(CampaignSession campaign, RoomDefinition definition,
+                           RoomGeometry geometry, VitalsDto entryVitals) {
+        this.campaign = campaign;
+        this.definition = definition;
+        this.geometry = geometry;
+        room = new RoomSession(definition);
+        movement = new PlayerMovement(geometry.collision());
+        player = PlayableCharacterFactory.create(campaign, geometry.playerSpawn());
+        if (entryVitals != null) {
+            player.getVitals().setInitialHp(entryVitals.hp, player.getBaseStats().getMaxHp());
+            player.getVitals().setInitialMana(entryVitals.mana, player.getBaseStats().getMaxMana());
+            player.getVitals().setInitialStamina(entryVitals.stamina, player.getBaseStats().getMaxSta());
+        }
+        requireFree(player);
+        for (var entry : definition.enemies()) {
+            WorldPoint spawn = geometry.enemySpawns().get(entry.spawnId());
+            if (spawn == null) throw new IllegalArgumentException("Missing spawn: " + entry.spawnId());
+            EnemyCombatEntity enemy = EntityFactory.createEnemy(entry.definitionId(),
+                    RoomCatalog.chapterNumber(definition.chapterId()), spawn.x(), spawn.y());
+            requireFree(enemy);
+            enemy.setDeathListener(entity -> room.onEnemyDied(room.getRoomInstanceId(), entity.getId()));
+            enemies.add(enemy);
+        }
+        room.completeSpawn(enemies.stream().map(EnemyCombatEntity::getId).toList());
+    }
+
+    public void tick(float delta, Vector2 direction) {
+        RoomState state = room.getState();
+        if (state == RoomState.FAILED || state == RoomState.STORY || state == RoomState.VICTORY
+                || state == RoomState.TRANSITIONING || state == RoomState.DISPOSED) return;
+        if (player.getVitals().isDead()) {
+            room.finishCombatTick(false, campaign);
+            return;
+        }
+        simulationTime += delta;
+        room.updateLoadingCountdown(delta);
+        if (room.getState() == RoomState.ACTIVE || room.getState() == RoomState.PORTAL_READY) {
+            Rectangle moved = movement.move(hitbox(player), direction,
+                    player.getEffectiveStats().getTotalRunSpeed(), delta);
+            player.getPosition().setX(moved.x + moved.width / 2f);
+            player.getPosition().setY(moved.y + moved.height / 2f);
+        }
+        room.finishCombatTick(!player.getVitals().isDead(), campaign);
+        if (room.markPortalPreparedOnce() && definition.nextRoomId() != null) {
+            portals.prepare(definition.id(), definition.chapterId(), definition.nextRoomId(),
+                    definition.nextChapterId(), geometry.portalSpawn().x(), geometry.portalSpawn().y());
+        }
+        portals.update(delta);
+    }
+
+    public static Rectangle hitbox(CombatEntity entity) {
+        var bounds = entity.getHitbox(); var position = entity.getPosition();
+        return new Rectangle(position.getX() - bounds.getWidth() / 2f,
+                position.getY() - bounds.getHeight() / 2f, bounds.getWidth(), bounds.getHeight());
+    }
+    private void requireFree(CombatEntity entity) {
+        if (geometry.collision().isBlocked(hitbox(entity))) {
+            throw new IllegalArgumentException("Blocked actor spawn in " + definition.id());
+        }
+    }
+    public VitalsDto currentVitals() {
+        var vitals = player.getVitals();
+        return new VitalsDto(vitals.getHp(), vitals.getMana(), vitals.getStamina());
+    }
+    public CampaignSession campaign() { return campaign; }
+    public RoomDefinition definition() { return definition; }
+    public RoomSession room() { return room; }
+    public CombatEntity player() { return player; }
+    public List<EnemyCombatEntity> enemies() { return enemiesView; }
+    public PortalService portals() { return portals; }
+    public RoomGeometry geometry() { return geometry; }
+    public float simulationTime() { return simulationTime; }
+    @Override public void close() {
+        portals.releaseActivePortal();
+        enemies.forEach(entity -> entity.setDeathListener(null));
+        room.dispose();
+    }
+}
