@@ -64,7 +64,9 @@ final class RoomWorldRenderer implements AutoCloseable {
             shapes.ellipse(portal.x() - 0.4f, portal.y() - 0.12f, 0.8f, 0.33f, 32);
         }
         for (var projectile : session.combat().projectiles()) {
-            shapes.setColor(projectile.skill() ? Color.ORANGE : Color.CYAN);
+            shapes.setColor(projectile.team() == io.github.pyralis.model.Team.ENEMY
+                    ? projectile.type() == io.github.pyralis.combat.DamageType.MAGICAL ? Color.VIOLET : Color.SALMON
+                    : projectile.skill() ? Color.ORANGE : Color.CYAN);
             shapes.circle(projectile.x(), projectile.y(), projectile.radius(), 10);
         }
         shapes.end();
@@ -73,12 +75,18 @@ final class RoomWorldRenderer implements AutoCloseable {
         actors.add(session.player());
         session.enemies().stream().filter(entity -> entity.isAlive()).forEach(actors::add);
         actors.sort(io.github.pyralis.combat.Targeting.DRAW_ORDER);
+        var enemyStates = session.combat().enemyStates().stream().collect(java.util.stream.Collectors.toMap(
+                io.github.pyralis.combat.EnemyStateView::entityId, view -> view));
         for (CombatEntity actor : actors) {
             boolean blinking = actor == session.player() && session.combat().isInvulnerable()
                     && ((int)(session.simulationTime() * 16f) % 2 == 0);
             batch.setColor(1, 1, 1, blinking ? .4f : 1f);
-            sprites.draw(batch, session.campaign().getCharacterId(), actor,
-                    actor == session.player() && walking, actor == session.player() && facingLeft, animationTime);
+            var state = enemyStates.get(actor.getId());
+            if (state != null && session.room().getState() != io.github.pyralis.progression.RoomState.LOADING)
+                sprites.draw(batch,session.campaign().getCharacterId(),actor,state.animation(),
+                        com.badlogic.gdx.math.MathUtils.cosDeg(state.facingDegrees()) < 0,state.animationTime(),state.progress());
+            else sprites.draw(batch,session.campaign().getCharacterId(),actor,
+                    actor == session.player() && walking,actor == session.player() && facingLeft,animationTime);
         }
         batch.setColor(Color.WHITE); batch.end();
         shapes.begin(ShapeRenderer.ShapeType.Line);
@@ -86,6 +94,8 @@ final class RoomWorldRenderer implements AutoCloseable {
             shapes.setColor(Color.CYAN); var box = RoomPlaySession.hitbox(session.player());
             shapes.rect(box.x, box.y, box.width, box.height);
         }
+        if (session.room().getState() == io.github.pyralis.progression.RoomState.ACTIVE)
+            for (var state : enemyStates.values()) EnemyTelegraphRenderer.draw(shapes,state,map.collisionWorld());
         if (targetId != null) session.enemies().stream().filter(entity -> entity.getId() == targetId && entity.isAlive()).findFirst().ifPresent(entity -> {
             shapes.setColor(Color.GOLD); shapes.circle(entity.getPosition().getX(), entity.getPosition().getY(), entity.getHitboxSize() * 0.7f, 24);
         });

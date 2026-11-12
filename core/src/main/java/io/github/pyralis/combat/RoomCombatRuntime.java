@@ -17,7 +17,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
 
-/** Player commands, active-time resources and protection. C controllers connect in phase 3. */
+/** Player commands, survival timers, room-owned C controllers and one ordered damage pass. */
 public final class RoomCombatRuntime implements CombatContext.Actions, AutoCloseable {
     public record Trace(float x, float y, float angle, float range, float cone, float expiresAt, boolean skill) {}
     private final CombatEntity player;
@@ -29,6 +29,7 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
     private final RoomProjectiles projectiles;
     private final PlayerBasicAttack basic;
     private final PlayerSurvival survival;
+    private EnemyCombatRuntime enemiesAI;
     private final Skill skill;
     private final SkillDefinition skillDefinition;
     private final List<Trace> traces = new ArrayList<>();
@@ -54,6 +55,11 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
         skillDefinition = melee ? SkillDefinition.ASH_CLEAVE : SkillDefinition.PRIMORDIAL_FLAME;
         skill = melee ? new ConeSlashSkill(player) : new ProjectileSkill(player);
     }
+    public void connectEnemies(List<io.github.pyralis.model.EnemyCombatEntity> enemies, io.github.pyralis.world.NavigationMap navigation) {
+        if (enemiesAI != null || closed) throw new IllegalStateException("AI already connected/closed");
+        enemiesAI = new EnemyCombatRuntime(player,enemies,navigation,collision,entities,damage,projectiles,()->++sequence,this::emit);
+    }
+    public List<EnemyStateView> enemyStates() { return enemiesAI == null ? List.of() : enemiesAI.views(); }
     public CombatContext context() { return new CombatContext(time, this); }
     public ActionResult requestBasicAttack(Long targetId) {
         CombatEntity target = targetId == null ? null : entities.get(targetId);
@@ -123,6 +129,7 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
         float previous = time; time = simulationTime;
         survival.update(previous, time);
         if (basic.update(time)) emit(CombatAudioEvent.Kind.MAGE_BOLT);
+        if (enemiesAI != null) enemiesAI.update(previous,time);
         projectiles.update(previous, time);
         damage.processCombatTick(context(), entities);
         traces.removeIf(trace -> trace.expiresAt <= time);
@@ -164,6 +171,6 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
     public List<RoomProjectiles.View> projectiles() { return projectiles.views(); }
     public RoomProjectiles.PoolStats poolStats() { return projectiles.stats(); }
     public List<Trace> traces() { return List.copyOf(traces); }
-    public void stop() { survival.stop(time); basic.cancel(); projectiles.clear(); damage.clear(); traces.clear(); }
-    @Override public void close() { if (closed) return; stop(); closed = true; projectiles.close(); audio = ignored -> {}; }
+    public void stop() { if (enemiesAI != null) enemiesAI.stop(); survival.stop(time); basic.cancel(); projectiles.clear(); damage.clear(); traces.clear(); }
+    @Override public void close() { if (closed) return; stop(); closed = true; if (enemiesAI != null) enemiesAI.close(); projectiles.close(); audio = ignored -> {}; }
 }

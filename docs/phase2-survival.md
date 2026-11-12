@@ -1,5 +1,7 @@
 # Phase 2 — Tài nguyên, lướt và đồng hồ combat
 
+> Bản ghi ở mốc phase tương ứng. Trạng thái AI hiện tại và kết quả mới xem [Phase 3](phase3-enemies.md).
+
 Ngày 13/11/2026. Nhánh local `codex/bcd-local-playtest`, trong `Pyralis-BCD-Playtest`, nối tiếp Phase 1 `ae22355`. Đã triển khai và kiểm tra Phase 2; chưa push/merge nhánh thử. AI/controller chưa được nối vào runtime, thuộc Phase 3.
 
 ## Hành vi đã hoàn thiện

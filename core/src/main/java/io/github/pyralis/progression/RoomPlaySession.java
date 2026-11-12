@@ -35,6 +35,12 @@ public final class RoomPlaySession implements AutoCloseable {
     }
     public RoomPlaySession(CampaignSession campaign, RoomDefinition definition, RoomGeometry geometry,
                            VitalsDto entryVitals, io.github.pyralis.combat.CombatCarryover entryCombat) {
+        this(campaign,definition,geometry,entryVitals,entryCombat,null);
+    }
+    /** Navigation is injected by the desktop scene; omitted only in isolated B/D tests. */
+    public RoomPlaySession(CampaignSession campaign, RoomDefinition definition, RoomGeometry geometry,
+                           VitalsDto entryVitals, io.github.pyralis.combat.CombatCarryover entryCombat,
+                           io.github.pyralis.world.NavigationMap navigation) {
         if (entryCombat != null && entryVitals == null) throw new IllegalArgumentException("Carryover requires current vitals");
         this.campaign = campaign;
         this.definition = definition;
@@ -61,6 +67,7 @@ public final class RoomPlaySession implements AutoCloseable {
         combat = new io.github.pyralis.combat.RoomCombatRuntime(player, enemies, geometry.collision(),
                 room.getRoomInstanceId(), () -> room.getState() == RoomState.ACTIVE && !gameplayBlocked);
         combat.restore(entryCombat);
+        if (navigation != null) combat.connectEnemies(enemies,navigation);
     }
 
     public void tick(float delta, Vector2 direction) {

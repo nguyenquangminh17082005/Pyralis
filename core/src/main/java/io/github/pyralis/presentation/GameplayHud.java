@@ -63,9 +63,9 @@ final class GameplayHud implements AutoCloseable {
         aimButton.addListener(action(aim)); skills.add(aimButton).width(120).height(40);
         TextButton pauseButton = new TextButton("Esc · Tạm dừng", skin, "small");
         pauseButton.addListener(action(pause)); place(pauseButton, 1080, 545, 184, 42);
-        bossPanel = panel(game, 400, 601, 460, 72);
-        bossName = new Label("", skin, "gold"); bossBar = new ProgressBar(0, 1, 0.001f, false, skin, "boss");
-        bossPanel.add(bossName).row(); bossPanel.add(bossBar).width(418).height(20);
+        bossPanel = panel(game, 370, 594, 675, 72);
+        bossName = new Label("", skin, "small"); bossBar = new ProgressBar(0, 1, 0.001f, false, skin, "boss");
+        bossPanel.add(bossName).row(); bossPanel.add(bossBar).width(630).height(20);
         stage.addListener(new InputListener() {
             @Override public boolean keyDown(InputEvent event, int keycode) {
                 if (keycode != Input.Keys.ESCAPE) return false;
@@ -96,8 +96,10 @@ final class GameplayHud implements AutoCloseable {
                 cooldown > 0 ? String.format(java.util.Locale.ROOT, "Ngắm · %.1fs\nHủy: phải", cooldown) : "Thiếu mana\nHủy: phải") :
                 cooldown > 0 ? String.format(java.util.Locale.ROOT, "CD: %.1fs", cooldown) : combat.isDashing() ? "Đang lướt" : session.combat().skillReady() ? "Q: Sẵn sàng" : "Thiếu mana");
         var boss = session.enemies().stream().filter(entity -> entity.getRole() == EnemyRole.BOSS).findFirst();
-        bossPanel.setVisible(boss.isPresent());
-        boss.ifPresent(entity -> { bossName.setText(entity.getName()); bossBar.setValue((float) entity.getHp() / entity.getMaxHp()); });
+        bossPanel.setVisible(boss.isPresent()); target.setVisible(boss.isEmpty());
+        boss.ifPresent(entity -> { var state = session.combat().enemyStates().stream().filter(view -> view.entityId() == entity.getId()).findFirst();
+            bossName.setText(entity.getName() + " · " + entity.getHp() + "/" + entity.getMaxHp() + state.map(view -> " · Phase " + (view.phase2()?2:1) + " · " + view.pattern()
+                    + (view.state().equals("TELEGRAPH")?" · Báo đòn":"")).orElse("")); bossBar.setValue((float) entity.getHp() / entity.getMaxHp()); });
     }
     void reportAction(io.github.pyralis.combat.ActionResult result) {
         actionFeedback.setText(switch (result) {

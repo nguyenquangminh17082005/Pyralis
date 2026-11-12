@@ -12,7 +12,7 @@ import java.util.Map;
 
 /** Continuous sweeps choose the first target or wall; pool ownership stays in the room. */
 public final class RoomProjectiles implements AutoCloseable {
-    public record View(long attackId, float x, float y, float radius, Team team, boolean skill) {}
+    public record View(long attackId, float x, float y, float radius, Team team, boolean skill, DamageType type) {}
     public record PoolStats(int created, int active, int obtained, int returned) {}
     private int created, obtained, returned;
     private final Pool<Projectile> pool = new Pool<>(16, 128) {
@@ -28,14 +28,22 @@ public final class RoomProjectiles implements AutoCloseable {
     public boolean canSpawn() { return active.size() < 128; }
     public boolean launch(CombatEntity owner, long attackId, Vector2 direction, float speed, float radius,
                           float range, float coefficient, DamageType type, float time, boolean skill) {
-        if (!canSpawn()) return false;
-        Projectile projectile = pool.obtain(); obtained++;
-        projectile.init(owner.getId(), owner.getTeam(), coefficient, type, owner.getPosition(),
-                new Position(direction.x * speed, direction.y * speed), range);
         var stats = owner.getEffectiveStats();
-        projectile.configure(attackId, radius, stats.getTotalAttackPower() * coefficient,
-                stats.getTotalCritRate(), stats.getTotalCritMultiplier(), time, skill);
-        active.add(projectile); return true;
+        return launchConfigured(owner,attackId,CombatGeometry.point(owner),direction,speed,radius,range,coefficient,
+                stats.getTotalAttackPower()*coefficient,stats.getTotalCritRate(),stats.getTotalCritMultiplier(),type,time,skill);
+    }
+    public boolean launchRaw(CombatEntity owner, long attackId, Vector2 origin, Vector2 direction, float speed,
+                             float radius, float range, int rawDamage, DamageType type, float time) {
+        return launchConfigured(owner,attackId,origin,direction,speed,radius,range,0,rawDamage,0,1,type,time,false);
+    }
+    private boolean launchConfigured(CombatEntity owner, long attackId, Vector2 origin, Vector2 direction,
+                                      float speed, float radius, float range, float coefficient, float raw,
+                                      float critRate, float critMultiplier, DamageType type, float time, boolean skill) {
+        if (!canSpawn() || direction.isZero(.00001f)) return false;
+        Projectile projectile = pool.obtain(); obtained++;
+        var velocity = new Vector2(direction).nor().scl(speed);
+        projectile.init(owner.getId(),owner.getTeam(),coefficient,type,new Position(origin.x,origin.y),new Position(velocity.x,velocity.y),range);
+        projectile.configure(attackId,radius,raw,critRate,critMultiplier,time,skill);active.add(projectile);return true;
     }
     public void update(float startTime, float endTime) {
         for (int index = active.size() - 1; index >= 0; index--) {
@@ -65,7 +73,7 @@ public final class RoomProjectiles implements AutoCloseable {
     private void release(int index) { pool.free(active.remove(index)); returned++; }
     public List<View> views() {
         return active.stream().map(p -> new View(p.getAttackId(), p.getPosition().getX(), p.getPosition().getY(),
-                p.getRadius(), p.getTeam(), p.skill())).toList();
+                p.getRadius(), p.getTeam(), p.skill(), p.getDamageType())).toList();
     }
     public PoolStats stats() { return new PoolStats(created, active.size(), obtained, returned); }
     public void clear() { for (int i = active.size() - 1; i >= 0; i--) release(i); }

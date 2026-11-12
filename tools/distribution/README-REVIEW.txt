@@ -1,19 +1,23 @@
-PYRALIS - E5 REVIEW
+PYRALIS — BẢN THỬ LOCAL PHASE 1–3
 
-Windows: extract the entire ZIP, then open bin/pyralis-review.bat.
-Java 21 or newer must be installed. Keep bin, lib and assets together.
-The review launcher uses a separate profile at LOCALAPPDATA/Pyralis-Review.
-It does not change the normal Pyralis save. Settings are stored beside the review save.
+Yêu cầu Java 21 trở lên. Mở bin/pyralis-review.bat; giữ nguyên các thư mục bin/lib/assets.
+Nếu dùng ZIP, giải nén toàn bộ trước khi mở. Save thử ở LOCALAPPDATA/Pyralis-Review,
+tách khỏi save game thường. Settings nằm cùng thư mục với save thử.
 
-Controls: WASD move; Q aim/cancel skill preview; right click cancels preview.
-1/2 use HP/MP potions only when a resource can be restored.
-E interacts with a ready portal; Esc pauses. Volume is available in Menu and Pause.
+Điều khiển:
+WASD di chuyển. Click vào địch yêu cầu một đòn; giữ chuột không tự đánh.
+Q ngắm skill, click để dùng. Q/chuột phải/Esc hủy ngắm.
+Space lướt theo WASD hoặc hướng nhìn gần nhất, tốn 25 stamina.
+1/2 uống HP/MP khi ACTIVE và không lướt; dùng chung cooldown 1 giây.
+E mở lựa chọn khi đứng gần cổng. Esc pause; Menu/Pause có thiết lập âm lượng.
+Tiếp tục trở về checkpoint đầu chapter. Retry bỏ tài nguyên/đồ/Soul tạm của chapter.
 
-Review status:
-UI, shop, upgrades, checkpoint economy, story/journal and audio services are integrated.
-B/C combat and AI are still incomplete: enemies currently idle, click only selects a target.
-Do not interpret this package as a finished playable campaign.
-There are no production kill/win/extra-money keys.
+Trạng thái:
+Đánh thường, hai skill, projectile, tài nguyên/lướt và AI ba mob/ba boss đã nối.
+Quái có thể gây damage và hạ người chơi; boss có báo đòn và phase 2.
+Còn Phase 4 kiểm tra toàn bộ luồng chiến dịch/checkpoint và Phase 5 hoàn thiện
+VFX, cân bằng, nghe âm thanh, đo hiệu năng, chạy máy thứ hai và gói nghiệm thu.
+Không có phím kill/win/thêm tiền trong game.
 
-Please check audio on speakers/headphones, mute/volume/focus, and running on a second PC.
-Full scope and validation: docs/e5-audio.md.
+Chi tiết: docs/phase3-enemies.md và docs/bcd-local-playtest-plan.md.
+Nhánh thử local codex/bcd-local-playtest; tài liệu E1–E5 ghi lại các mốc lịch sử.

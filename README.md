@@ -1,4 +1,4 @@
-> Bản sao local `codex/bcd-local-playtest`: Phase 1–2 đã nối combat người chơi, hai skill, projectile, hồi tài nguyên, lướt, miễn sát thương và carryover cooldown; quái/boss chưa có AI trong runtime (Phase 3). Xem [kết quả Phase 1](docs/phase1-combat.md), [Phase 2](docs/phase2-survival.md) và [kế hoạch](docs/bcd-local-playtest-plan.md).
+> Bản sao local `codex/bcd-local-playtest`: Phase 1–3 đã nối combat, tài nguyên/lướt/cooldown và AI của ba mob/ba boss vào game. Xem [Phase 1](docs/phase1-combat.md), [Phase 2](docs/phase2-survival.md), [Phase 3](docs/phase3-enemies.md) và [kế hoạch](docs/bcd-local-playtest-plan.md). Phase 4–5 còn chờ kiểm tra chiến dịch, cân bằng và hoàn thiện bản nộp.
 
 # Pyralis
 
@@ -36,6 +36,8 @@ The archive is written to lwjgl3/build/distributions. Extract it and run the pyr
 - E near an active portal: open next-room choices. Shop transactions are pending E3.
 
 ## E1 integration review
+
+**Historical E1–E5 snapshots below:** current local integration status is recorded in the Phase 1–3 documents above.
 
 The `codex/integration-abcd` branch imports B/C/D source onto A's desktop foundation. The shared model/packages compile together. Combat/AI/progression loops are not fully connected; B/C/D requests remain open.
 

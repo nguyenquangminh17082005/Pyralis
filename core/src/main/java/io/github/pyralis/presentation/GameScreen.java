@@ -58,7 +58,8 @@ public final class GameScreen implements Screen {
         var definition = RoomCatalog.room(campaign.getCurrentRoomId());
         if (!definition.chapterId().equals(campaign.getCurrentChapterId())) throw new IllegalArgumentException("Room/chapter mismatch");
         map = new TiledRoomLoader(GameAssetDirectory.locate()).load(definition.mapPath());
-        try { session = new RoomPlaySession(campaign, definition, map.geometry(), entryVitals, entryCombat); }
+        try { session = new RoomPlaySession(campaign, definition, map.geometry(), entryVitals, entryCombat,
+                new io.github.pyralis.world.CollisionNavigationAdapter(map.collisionWorld(),map.widthTiles(),map.heightTiles())); }
         catch (RuntimeException error) { map.close(); throw error; }
         renderer = new RoomWorldRenderer();
         sound = new io.github.pyralis.audio.RoomAudioBridge(session, game.audio());

@@ -1,5 +1,7 @@
 # Phase 1 — Combat người chơi trên bản sao local
 
+> Bản ghi ở mốc phase tương ứng. Trạng thái AI hiện tại và kết quả mới xem [Phase 3](phase3-enemies.md).
+
 Ngày 13/11/2026. Nhánh `codex/bcd-local-playtest`, trong `Pyralis-BCD-Playtest`, nền E5 `1051750`. Triển khai và kiểm tra Phase 1 đã hoàn thành; nhánh chưa push hoặc merge. Đây chưa phải chiến dịch có AI hoạt động.
 
 ## Chức năng đã nối

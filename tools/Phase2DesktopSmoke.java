@@ -11,7 +11,8 @@ import io.github.pyralis.progression.*;
 import io.github.pyralis.world.WorldPoint;
 import java.nio.file.Path;
 
-/** AI is not connected yet: hit/death injections below are explicit test fixtures. */
+/** Isolated survival fixture: normal-mob attack power is zeroed below, AI movement stays active.
+ * Full enemy damage/telegraphs are verified by Phase3DesktopSmoke. */
 public final class Phase2DesktopSmoke extends ApplicationAdapter {
     private final PyralisGame game=new PyralisGame();
     private int frame;private Throwable failure;
@@ -30,14 +31,18 @@ public final class Phase2DesktopSmoke extends ApplicationAdapter {
     private void key(int code){var input=Gdx.input.getInputProcessor();input.keyDown(code);input.keyUp(code);}
     private void click(float x,float y){var p=screen().camera().viewport().project(new Vector2(x,y));int sx=Math.round(p.x),sy=Gdx.graphics.getHeight()-Math.round(p.y);Gdx.input.setCursorPosition(sx,sy);var input=Gdx.input.getInputProcessor();input.touchDown(sx,sy,0,Input.Buttons.LEFT);input.touchUp(sx,sy,0,Input.Buttons.LEFT);}
     private void enemyClick(){var enemy=session().enemies().getFirst();click(enemy.getPosition().getX(),enemy.getPosition().getY());}
-    private void hit(long id,DamageType type){session().combat().queueDamage(DamageEvent.fixed(session().enemies().getFirst().getId(),1,id,18,0,1,type,session().simulationTime()));}
+    private void hit(long id,DamageType type){session().combat().queueDamage(DamageEvent.fixed(session().enemies().getFirst().getId(),1,1_000_000+id,18,0,1,type,session().simulationTime()));}
     private Stage stage(){return (Stage)((InputMultiplexer)Gdx.input.getInputProcessor()).getProcessors().first();}
     private TextButton find(Group group,String label){for(var actor:group.getChildren()){if(actor instanceof TextButton b && b.getText().toString().equals(label))return b;if(actor instanceof Group g){var b=find(g,label);if(b!=null)return b;}}return null;}
     private void tap(String label){var b=find(stage().getRoot(),label);check(b!=null&&!b.isDisabled(),"Missing button "+label);var p=stage().stageToScreenCoordinates(b.localToStageCoordinates(new Vector2(b.getWidth()/2,b.getHeight()/2)));var input=Gdx.input.getInputProcessor();input.touchDown(Math.round(p.x),Math.round(p.y),0,Input.Buttons.LEFT);input.touchUp(Math.round(p.x),Math.round(p.y),0,Input.Buttons.LEFT);}
     @Override public void render(){
         if(failure!=null)return;
         try{
-            if(game.getScreen() instanceof GameScreen s){game.audio().update();s.render(1f/60f);}else game.render();
+            if(game.getScreen() instanceof GameScreen s){
+                s.session().enemies().stream().filter(e->e.getRole()==io.github.pyralis.model.EnemyRole.NORMAL_MOB)
+                        .forEach(e->e.getBaseStats().setBaseAttack(0));
+                game.audio().update();s.render(1f/60f);
+            }else game.render();
             switch(++frame){
                 case 5 -> game.startNewCampaign("fighter");
                 case 10 -> {session().tick(.8f,Vector2.Zero);session().player().getPosition().setX(10.5f);session().player().getPosition().setY(10.5f);session().player().getVitals().setInitialHp(60,120);session().player().getVitals().setInitialMana(10,40);screen().render(0);key(Input.Keys.Q);}
