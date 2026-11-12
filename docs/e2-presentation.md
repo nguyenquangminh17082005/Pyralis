@@ -37,7 +37,11 @@ Có icon Soul gốc tại `assets/ui/icons/soul.png`, cùng tool tạo tile. `Re
 
 D chưa có event thưởng vàng/Soul đã xác thực theo luật mới nên runtime chưa tự gọi hiệu ứng từ callback quái chết. Gold hiện vẫn được D gộp lúc clear phòng (8/mob +10 clear cho phòng thường); chưa có Soul hoặc boss reward mới. E3 phải thay luồng đó và nối event thật. Không dùng fixture để coi kinh tế đã hoàn thành.
 
-## Phần còn chờ
+## Cập nhật sau E3
+
+E3 đã nối Soul/RewardEvent, shop, nâng menu và giao dịch checkpoint; xem [e3-economy.md](e3-economy.md). Các đoạn E2 dưới đây mô tả baseline trước E3, không phải trạng thái kinh tế mới. Combat/AI/cooldown vẫn chờ B/C.
+
+## Phần còn chờ ở thời điểm E2
 
 Bản E2 đã push trên `codex/part-e2-presentation`, [PR #9](https://github.com/nguyenquangminh17082005/Pyralis/pull/9) vào `codex/integration-abcd`, chưa merge. Đã yêu cầu B/C/D review và cập nhật các request #2/#3/#4; xem [bảng theo dõi](review-requests/README.md).
 

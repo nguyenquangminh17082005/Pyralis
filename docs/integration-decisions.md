@@ -48,7 +48,11 @@ Snapshot từ lần kiểm tra GitHub 12/11/2026, không khẳng định là com
 
 These hashes were refreshed from GitHub at the start of E1. Source branches remain unchanged. No per-branch tests were run.
 
-## E1 implementation status
+## Current E3 status
+
+E3 now adds schema2/profile Soul/ranks, validated per-death rewards, 8-card shop and menu upgrades with atomic persistence. See [e3-economy.md](e3-economy.md). These adapters are implemented for owner review, not yet accepted/merged. Combat/AI/cooldown remain pending B/C; price/difficulty playtest remains open. The E1 observations below are historical, not the current economy behavior.
+
+## E1 implementation status (historical)
 
 - Branch: `codex/integration-abcd`, created from A commit `37ea8dc`, pushed for [PR #8](https://github.com/nguyenquangminh17082005/Pyralis/pull/8); source refs are listed above. No merge has been performed.
 - B's code is now in the Gradle `core` module. `io.github.pyralis.model.CombatEntity` is the sole shared HP/vitals/equipment model. Enemy-specific movement/role values live in `EnemyCombatEntity`, a subtype; C's `DamageType` was removed in favor of B's `io.github.pyralis.combat.DamageType`.
@@ -62,7 +66,7 @@ These hashes were refreshed from GitHub at the start of E1. Source branches rema
 1. C's `EnemyAttackSink` emits fixed raw damage, while B's `DamageEvent` accepts a power coefficient. Agree the bridge's representation, target resolution, collision check, event timing, and single death-event owner before connecting AI to live combat.
 2. B's `CombatContext` currently carries only simulation time. It does not expose active entities, collision/raycast, or a typed skill preview/cooldown snapshot. The UI cannot infer those fields safely.
 3. B's basic-attack methods return `null`, and skill/projectile code still contains TODO behavior. Compilation proves package compatibility, not functional combat.
-4. D's profile/save API has no saved Soul balance, per-class ranks, or schema migration. E1 displays the upgrade panel read-only; E3 must add these fields before enabling purchases.
+4. E3 now implements saved/pending Soul, per-class ranks, schema2 migration and transactions; D review remains pending. E1 read-only menu has been replaced by real E3 upgrades.
 5. E2 now connects campaign room IDs to RoomCatalog and authored TMX maps with the real sprites/HUD. See `e2-presentation.md`; AI/cast/cooldown and new economy contracts are still pending.
 
 ## Việc còn lại trong E1
@@ -107,6 +111,6 @@ Tên DTO/phương thức ngoài các API đã có chỉ là đề xuất thiết
 
 Đã có body sprites, VFX, icon gear/bình/tài nguyên, Skin/font, 20 SFX và preview. Menu chọn class/chỉ số có layout nâng chỉ đọc, chưa có ví/rank thật. Chưa có icon Soul, luồng bay vàng/Soul, tileset/map theo hai ảnh và grayscale death overlay production. Các mục này nằm trong phase E2/E3.
 
-`assets/data/items.json`, `tools/UiItemCatalog.java` và các ZIP cũ còn có cấu hình thưởng gear/bù vàng. E1 không chạy lại catalog generator; E3 phải sửa nguồn catalog/generator/manifest cùng lúc, bỏ bossItems/goldIfNoUpgrade và thêm data nâng cấp/loot; giữ ZIP cũ là snapshot lịch sử.
+`assets/data/items.json` và `tools/UiItemCatalog.java` đã bỏ cấu hình thưởng gear/bù vàng và thêm loot/upgrades trong E3; generator đã được đối chiếu với runtime. ZIP cũ giữ là snapshot lịch sử, không giải nén ghi đè runtime.
 
 Xem [part-e-phases.md](part-e-phases.md) để làm từng gói; [item-balance.md](item-balance.md) để xem số thử nghiệm; `SPEC_PYRALIS.md` là bản chụp SPEC v1.0 phục vụ review trong repo.

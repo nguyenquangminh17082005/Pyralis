@@ -49,6 +49,14 @@ The `codex/integration-abcd` branch imports B/C/D source onto A's desktop founda
 - `.\tools\build-room-assets.ps1` regenerates tiles, maps, layout previews and Soul icon.
 - `.\tools\preview-e2.ps1` runs the isolated hidden-window check. The app uses the authored maps instead of the A placeholder scene.
 
+## E3 economy review
+
+`codex/part-e3-economy` adds authoritative gold/Soul rewards, the 8-item class shop, menu-only permanent upgrades and schema2 save/migration. Pending chapter Soul rolls back; banking occurs atomically with the next chapter checkpoint/final victory. Shop source chapter and stock are preserved until transition. No item rewards remain.
+
+- [E3 implementation and validation](docs/e3-economy.md): 47 passing tests, isolated native UI/transaction fixtures and screenshots.
+- `.\tools\preview-e3.ps1` checks both class shops/upgrades, confirmation, save failure/retry, chapter bank and death rollback using a separate save directory.
+- Combat/AI remains incomplete in B/C. Owner review and balance playtest remain open; native test damage/budget fixtures do not establish difficulty or playable combat.
+
 ## Project layout
 
 - core: game-independent movement, input frame, Tiled map loading and collision.
