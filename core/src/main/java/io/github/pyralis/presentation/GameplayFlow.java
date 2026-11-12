@@ -2,7 +2,7 @@ package io.github.pyralis.presentation;
 
 /** Presentation clock and input gates; no combat or progression decisions live here. */
 public final class GameplayFlow {
-    public enum Overlay { NONE, PAUSE, PORTAL, STORY, FAILURE, VICTORY }
+    public enum Overlay { NONE, PAUSE, PORTAL, SHOP, STORY, FAILURE, VICTORY }
     private Overlay overlay = Overlay.NONE;
     private float deathElapsed;
     public Overlay overlay() { return overlay; }

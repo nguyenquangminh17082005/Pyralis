@@ -17,6 +17,9 @@ public final class MainMenuScreen extends UiScreen {
     }
 
     private void build(String message) {
+        var loaded = game.saves().load();
+        if ((message == null || message.isBlank()) && (loaded.status() == io.github.pyralis.persistence.SaveRepository.LoadStatus.RECOVERED_FROM_BACKUP
+                || loaded.data() == null)) message = loaded.messageVi();
         Table root = new Table();
         root.setFillParent(true);
         stage.addActor(root);
@@ -76,7 +79,7 @@ public final class MainMenuScreen extends UiScreen {
                 }
             }
         };
-        dialog.text("Chiến dịch đang lưu sẽ bị thay. Nhật ký truyện đã mở vẫn được giữ.");
+        dialog.text("Chiến dịch đang lưu sẽ bị thay. Mảnh Hồn đã lưu, nâng cấp và nhật ký vẫn được giữ.");
         dialog.button("Tiếp tục", true);
         dialog.button("Hủy", false);
         dialog.show(stage);

@@ -16,7 +16,9 @@ public class CampaignSession {
     public static final int MAX_POTIONS_PER_TYPE = 3;
     public static final int ROOMS_REQUIRED_FOR_SHOP = 2;
 
-    private final ProfileDto profile;
+    private ProfileDto profile;
+    private int soulsEarnedInChapter;
+    private final Set<String> rewardIds = new LinkedHashSet<>();
 
     private String campaignId;
     private String characterId;
@@ -58,13 +60,15 @@ public class CampaignSession {
         this.currentRoomId = Objects.requireNonNull(firstRoomId);
 
         this.gold = 0;
+        soulsEarnedInChapter = 0; rewardIds.clear();
         this.weaponId = Objects.requireNonNull(defaultWeaponId);
         this.weaponAttackBonus = 0;
         this.weaponAttackSpeedBonus = 0f;
 
         this.armorId = "armor_bronze";
-        this.armorPhysicalBonus = 3;
-        this.armorMagicBonus = 2;
+        var starterArmor = io.github.pyralis.economy.EconomyData.catalog().item(armorId);
+        this.armorPhysicalBonus = starterArmor.armor();
+        this.armorMagicBonus = starterArmor.resist();
 
         this.hpPotions = 2;
         this.manaPotions = 2;
@@ -79,15 +83,7 @@ public class CampaignSession {
 
     public void initDefaultChapterShopStock(String charId) {
         shopStock.clear();
-        boolean isMage = "mage".equalsIgnoreCase(charId);
-        shopStock.put(isMage ? "staff_silver" : "sword_silver", 1);
-        shopStock.put(isMage ? "staff_gold" : "sword_gold", 1);
-        shopStock.put(isMage ? "staff_diamond" : "sword_diamond", 1);
-        shopStock.put("armor_silver", 1);
-        shopStock.put("armor_gold", 1);
-        shopStock.put("armor_diamond", 1);
-        shopStock.put("hp_potion", 4);
-        shopStock.put("mana_potion", 4);
+        for (var item : io.github.pyralis.economy.EconomyData.catalog().shopItems(charId)) shopStock.put(item.id(), item.stock());
     }
 
     public boolean isShopUnlocked() {
@@ -98,85 +94,50 @@ public class CampaignSession {
         return clearedNormalRoomIds.add(Objects.requireNonNull(roomId));
     }
 
-    public RewardGrantReport grantRoomClearRewards(
-        RoomDefinition roomDef,
-        int accumulatedEnemyGold
-    ) {
-        RoomDefinition.ClearReward reward = roomDef.clearReward();
-        int totalGoldAdded = accumulatedEnemyGold + (reward != null ? reward.gold() : 0);
-        this.gold += totalGoldAdded;
-
-        boolean hpPotionOverflow = false;
-        boolean manaPotionOverflow = false;
-        boolean weaponReplaced = false;
-        boolean weaponSkipped = false;
-        boolean armorReplaced = false;
-        boolean armorSkipped = false;
-
-        if (reward != null) {
-            if (reward.hpPotions() > 0) {
-                if (this.hpPotions + reward.hpPotions() > MAX_POTIONS_PER_TYPE) {
-                    hpPotionOverflow = true;
-                }
-                this.hpPotions = Math.min(MAX_POTIONS_PER_TYPE, this.hpPotions + reward.hpPotions());
-            }
-            if (reward.manaPotions() > 0) {
-                if (this.manaPotions + reward.manaPotions() > MAX_POTIONS_PER_TYPE) {
-                    manaPotionOverflow = true;
-                }
-                this.manaPotions = Math.min(MAX_POTIONS_PER_TYPE, this.manaPotions + reward.manaPotions());
-            }
-
-            if (reward.rewardWeaponId() != null) {
-                if (shouldAutoEquipWeapon(reward.weaponAttackBonus(), 0f)) {
-                    this.weaponId = reward.rewardWeaponId();
-                    this.weaponAttackBonus = reward.weaponAttackBonus();
-                    this.weaponAttackSpeedBonus = 0f;
-                    weaponReplaced = true;
-                } else {
-                    weaponSkipped = true;
-                }
-            }
-
-            if (reward.rewardArmorId() != null) {
-                if (shouldAutoEquipArmor(reward.armorPhysicalBonus(), reward.armorMagicBonus())) {
-                    this.armorId = reward.rewardArmorId();
-                    this.armorPhysicalBonus = reward.armorPhysicalBonus();
-                    this.armorMagicBonus = reward.armorMagicBonus();
-                    armorReplaced = true;
-                } else {
-                    armorSkipped = true;
-                }
-            }
-        }
-
-        return new RewardGrantReport(
-            totalGoldAdded,
-            hpPotionOverflow,
-            manaPotionOverflow,
-            weaponReplaced,
-            weaponSkipped,
-            armorReplaced,
-            armorSkipped
-        );
+    public int grantRoomClearRewards(RoomDefinition roomDef) {
+        int bonus = roomDef.clearReward() == null ? 0 : roomDef.clearReward().gold();
+        return creditReward("clear:" + currentChapterId + ":" + roomDef.id(), bonus, 0) ? bonus : 0;
     }
 
-    private boolean shouldAutoEquipWeapon(int newAtkBonus, float newAspdBonus) {
-        if (this.weaponId == null) return true;
-        boolean noneLower = newAtkBonus >= this.weaponAttackBonus && newAspdBonus >= this.weaponAttackSpeedBonus;
-        boolean atLeastOneHigher = newAtkBonus > this.weaponAttackBonus || newAspdBonus > this.weaponAttackSpeedBonus;
-        return noneLower && atLeastOneHigher;
+    public boolean creditReward(String id, int goldAmount, int souls) {
+        if (goldAmount < 0 || souls < 0 || id == null) throw new IllegalArgumentException("Invalid reward");
+        if (rewardIds.contains(id)) return false;
+        int nextGold = Math.addExact(gold, goldAmount);
+        int nextSouls = Math.addExact(soulsEarnedInChapter, souls);
+        rewardIds.add(id); gold = nextGold; soulsEarnedInChapter = nextSouls;
+        return true;
     }
-
-    private boolean shouldAutoEquipArmor(int newArmor, int newMagicResist) {
-        if (this.armorId == null) return true;
-        boolean noneLower = newArmor >= this.armorPhysicalBonus && newMagicResist >= this.armorMagicBonus;
-        boolean atLeastOneHigher = newArmor > this.armorPhysicalBonus || newMagicResist > this.armorMagicBonus;
-        return noneLower && atLeastOneHigher;
+    public void replaceProfile(ProfileDto latest) { profile = latest.deepCopy(); }
+    public int getSoulsEarnedInChapter() { return soulsEarnedInChapter; }
+    public void bankPendingSouls() {
+        profile.soulBalance = Math.addExact(profile.soulBalance, soulsEarnedInChapter);
+        soulsEarnedInChapter = 0;
+    }
+    /** Detached copy for transactions; publish back only after the save succeeds. */
+    public CampaignSession fork() {
+        CampaignSession copy = new CampaignSession(profile);
+        copy.restoreFromCheckpoint(captureCheckpointSnapshot());
+        copy.chapterCheckpoint = chapterCheckpoint == null ? null : chapterCheckpoint.deepCopy();
+        copy.soulsEarnedInChapter = soulsEarnedInChapter;
+        copy.rewardIds.addAll(rewardIds);
+        return copy;
+    }
+    public void adopt(CampaignSession committed) {
+        restoreFromCheckpoint(committed.captureCheckpointSnapshot());
+        profile = committed.profile.deepCopy();
+        chapterCheckpoint = committed.chapterCheckpoint == null ? null : committed.chapterCheckpoint.deepCopy();
+        soulsEarnedInChapter = committed.soulsEarnedInChapter;
+        rewardIds.clear(); rewardIds.addAll(committed.rewardIds);
     }
 
     public CheckpointDto advanceToDestination(TransitionContext context, VitalsDto fullRefillVitals) {
         Objects.requireNonNull(context, "TransitionContext cannot be null");
+        if (!campaignId.equals(context.campaignId()) || !currentRoomId.equals(context.sourceRoomId())
+                || !currentChapterId.equals(context.sourceChapterId())) throw new IllegalStateException("Stale transition");
+        var source = RoomCatalog.room(currentRoomId);
+        if (!Objects.equals(source.nextRoomId(), context.nextRoomId())
+                || !(context.isCrossChapter() ? Objects.equals(source.nextChapterId(), context.destinationChapterId())
+                : currentChapterId.equals(context.destinationChapterId()))) throw new IllegalStateException("Invalid destination");
         this.currentRoomId = Objects.requireNonNull(context.nextRoomId());
 
         if (context.isCrossChapter()) {
@@ -201,6 +162,7 @@ public class CampaignSession {
 
     public void restoreFromCheckpoint(CheckpointDto snapshot) {
         CheckpointDto copy = Objects.requireNonNull(snapshot).deepCopy();
+        soulsEarnedInChapter = 0; rewardIds.clear();
         this.campaignId = copy.campaignId;
         this.characterId = copy.characterId;
         this.currentChapterId = copy.chapterId;
@@ -325,13 +287,4 @@ public class CampaignSession {
         return Collections.unmodifiableMap(shopStock);
     }
 
-    public record RewardGrantReport(
-        int goldAdded,
-        boolean hpPotionOverflow,
-        boolean manaPotionOverflow,
-        boolean weaponReplaced,
-        boolean weaponSkipped,
-        boolean armorReplaced,
-        boolean armorSkipped
-    ) {}
 }

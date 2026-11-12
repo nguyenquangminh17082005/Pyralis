@@ -9,7 +9,6 @@ import java.util.UUID;
 
 public class RoomSession {
     public static final float ENTRY_COUNTDOWN_SECONDS = 0.8f;
-    public static final int GOLD_PER_NORMAL_ENEMY = 8;
 
     private final String roomInstanceId;
     private final RoomDefinition definition;
@@ -20,7 +19,13 @@ public class RoomSession {
     private float entryCountdown = ENTRY_COUNTDOWN_SECONDS;
     private boolean spawnCompleted = false;
     private int expectedEnemyCount = 0;
-    private int pendingEnemyKillGold = 0;
+    private final java.util.Map<Long, Boolean> bossById = new java.util.LinkedHashMap<>();
+    private final Set<Long> rewardedIds = new HashSet<>();
+    private final java.util.List<RewardEvent> rewardEvents = new java.util.ArrayList<>();
+    public record RewardEvent(String id, long entityId, int gold, int souls) {}
+    public java.util.List<RewardEvent> drainRewardEvents() {
+        var result = java.util.List.copyOf(rewardEvents); rewardEvents.clear(); return result;
+    }
     private boolean rewardsGranted = false;
     private boolean portalPrepared = false;
 
@@ -43,6 +48,8 @@ public class RoomSession {
         if (spawnedEnemyIds.size() != definition.enemies().size()) {
             throw new IllegalArgumentException("Duplicate runtime enemy IDs detected during spawn.");
         }
+        int spawnIndex = 0;
+        for (long id : runtimeEnemyEntityIds) bossById.put(id, definition.enemies().get(spawnIndex++).isBoss());
         this.expectedEnemyCount = spawnedEnemyIds.size();
         this.spawnCompleted = true;
     }
@@ -70,9 +77,6 @@ public class RoomSession {
         if (!defeatedEnemyIds.add(enemyEntityId)) {
             return false;
         }
-        if (definition.type() == RoomType.NORMAL) {
-            pendingEnemyKillGold += GOLD_PER_NORMAL_ENEMY;
-        }
         return true;
     }
 
@@ -93,6 +97,14 @@ public class RoomSession {
         if (state != RoomState.ACTIVE) {
             return RoomTickOutcome.NONE;
         }
+        var catalog = io.github.pyralis.economy.EconomyData.catalog();
+        for (long id : defeatedEnemyIds) {
+            if (!rewardedIds.add(id)) continue;
+            boolean boss = bossById.get(id);
+            String rewardId = roomInstanceId + ":" + id;
+            if (campaign.creditReward(rewardId, catalog.gold(boss), catalog.souls(boss)))
+                rewardEvents.add(new RewardEvent(rewardId, id, catalog.gold(boss), catalog.souls(boss)));
+        }
         if (!canClear(true)) {
             return RoomTickOutcome.NONE;
         }
@@ -101,7 +113,8 @@ public class RoomSession {
 
         if (!rewardsGranted) {
             rewardsGranted = true;
-            campaign.grantRoomClearRewards(definition, pendingEnemyKillGold);
+            int clearBonus = campaign.grantRoomClearRewards(definition);
+            if (clearBonus > 0) rewardEvents.add(new RewardEvent(roomInstanceId + ":clear", 0, clearBonus, 0));
         }
 
         if (definition.type() == RoomType.NORMAL) {
@@ -123,7 +136,7 @@ public class RoomSession {
         }
         if (definition.isFinalBossRoom()) {
             state = RoomState.VICTORY;
-            campaign.markCampaignVictory();
+            // Final Soul bank/completedGame save is committed by CampaignTransactions, not this view state.
         } else {
             state = RoomState.PORTAL_READY;
         }

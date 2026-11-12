@@ -21,6 +21,8 @@ public class ConeSlashSkill implements Skill {
         this.nextAvailableTime = 0f;
     }
 
+    public float damageCoefficient() { return DAMAGE_COEFFICIENT * caster.getSkillDamageMultiplier(); }
+
     @Override
     public Object getPreview(CombatContext context, Position aimDirection) {
         // tra ve du lieu hinh hoc cho UI ve tia ngam truoc khi danh

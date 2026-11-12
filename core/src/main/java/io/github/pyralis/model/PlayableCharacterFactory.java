@@ -29,7 +29,7 @@ public final class PlayableCharacterFactory {
         Objects.requireNonNull(spawn, "spawn");
 
         String characterId = normalize(campaign.getCharacterId());
-        Stats stats = baseStats(characterId);
+        Stats stats = io.github.pyralis.economy.MetaStats.stats(characterId, campaign.getProfileSnapshot());
         CheckpointDto checkpoint = campaign.getCheckpointSnapshot();
         int hp = stats.getMaxHp();
         int mana = stats.getMaxMana();
@@ -49,11 +49,13 @@ public final class PlayableCharacterFactory {
         Bounds hitbox = new Bounds(PLAYER_HITBOX_SIZE, PLAYER_HITBOX_SIZE);
         Team team = Team.PLAYER;
 
-        return switch (characterId) {
+        CombatEntity player = switch (characterId) {
             case "fighter" -> new Fighter(1L, position, hitbox, stats, vitals, equipment, team);
             case "mage" -> new Mage(1L, position, hitbox, stats, vitals, equipment, team);
             default -> throw new IllegalArgumentException("Unknown character class: " + characterId);
         };
+        player.setSkillDamageMultiplier(io.github.pyralis.economy.MetaStats.skillMultiplier(characterId, campaign.getProfileSnapshot()));
+        return player;
     }
 
     public static String displayName(String characterId) {

@@ -15,7 +15,7 @@ Kế hoạch bản 2 ngày12/11/2026, theo SPEC v1.0 mục9, 10, 11, 16–18, ba
 - [ ] Tạo các asset/UI mới: tile/map hai template, icon/hiệu ứng Soul, bảng nâng cấp, overlay chết xám world.
 - [ ] Nối các bộ trên vào luồng game, dữ liệu và dịch vụ thật.
 
-`tools/PyralisUiDemo.java`/`TitleAudioPreview.java` là ví dụ; ví190/timer/giao dịch demo không phải chiến dịch. E2 nối GameScreen vào RoomCatalog/3TMX/sprite/HUD thật; API combat/AI và schema/reward mới vẫn chờ B/C/D. `items.json`/UiItemCatalog/ZIP hiện có còn reward cũ, E3 phải di trú.
+`tools/PyralisUiDemo.java`/`TitleAudioPreview.java` là ví dụ; ví190/timer/giao dịch demo không phải chiến dịch. E2 nối GameScreen vào RoomCatalog/3TMX/sprite/HUD thật; API combat/AI và schema/reward mới vẫn chờ B/C/D. `items.json`/UiItemCatalog đã cập nhật loot/upgrades ở E3; ZIP cũ là snapshot lịch sử, không dùng ghi đè runtime.
 
 ## Tổng quan thứ tự
 
@@ -57,7 +57,7 @@ Nhánh `codex/part-e2-presentation` đã push; [PR #9](https://github.com/nguyen
 - [ ] E2.5. Dựng Pause/Thua/Thắng: khi chết D dừng mô phỏng ngay, E chuyển xám world khoảng0,4 giây theo đồng hồ trình bày rồi bảng giữ màu. Retry/Về menu không tự hồi sinh; nhắc mất tiến trình/Soul tạm. Khi mất focus tự pause; trở lại chờ người chơi.
 - [ ] E2.6. Chặn input xuyên overlay/viền viewport, hủy ngắm và xóa click chờ khi chuyển cảnh. Không tích lũy tick/cooldown khi pause/shop/truyện hoặc đợi fade. Retry dọn đạn/target/voice combat cũ; âm lượng nối E5.
 
-**Trạng thái triển khai E2 (12/11):** HUD tài nguyên/trang bị/gold/room/bossHP thật; target từ B; typed adapter preview2skill +raycast A; Dportal/transition giữ vitals; Pause/focus/failure0,4s/Retry và gate HUD/modal/letterbox đã có, 24test +native smoke pass. Có icon Soul/RewardFlights visual-only và Story/Victory view. Các mục3–6 còn mở do cooldown/attack/AI/telegraph, RewardEvent/Soul/shop thật và audio còn phụ thuộc #2/#3/#4/E3–E5; enemy hiện idle, không đánh dấu E2 hoàn thành từ fixture. Chi tiết: [e2-presentation.md](e2-presentation.md).
+**Trạng thái triển khai E2 (12/11):** HUD tài nguyên/trang bị/gold/room/bossHP thật; target từ B; typed adapter preview2skill +raycast A; Dportal/transition giữ vitals; Pause/focus/failure0,4s/Retry và gate HUD/modal/letterbox đã có, 24test +native smoke pass. Có icon Soul/RewardFlights visual-only và Story/Victory view. E3 đã nối RewardEvent/Soul/shop/nâng cấp thật. Các mục3–6 còn mở do cooldown/attack/AI/telegraph và audio phụ thuộc #2/#3/E5; enemy hiện idle, không đánh dấu E2 hoàn thành từ fixture. Chi tiết: [e2-presentation.md](e2-presentation.md).
 
 **Hoàn thành khi:** hai template và boss map liên thông, tỉ lệ sprite/hitbox được duyệt; HUD/target/overlay dùng dữ liệu thật. Chết dừng ngay, world xám nhưng bảng có màu; Retry/menu đúng. Pause10 giây không hồi/chạy bù. Hiệu ứng tiền không thay số dư và không cần entity đi nhặt. Luồng thắng/truyện chốt E4.
 
@@ -65,20 +65,24 @@ Nhánh `codex/part-e2-presentation` đã push; [PR #9](https://github.com/nguyen
 
 ## E3 — Loot vàng/Soul, shop và nâng cấp menu
 
+[PR #10](https://github.com/nguyenquangminh17082005/Pyralis/pull/10) đang mở từ `codex/part-e3-economy` vào E2; B/C/D được yêu cầu review. Chưa merge.
+
+**Trạng thái 12/11:** E3.1–7 đã nối service/UI thật trên `codex/part-e3-economy`, 47test và native smoke qua. Đang chờ B/D review và E3.8 playtest combat/giá; phase chưa đóng. Chi tiết/migration/phạm vi fixture: [e3-economy.md](e3-economy.md).
+
 **Mục tiêu:** dùng một hệ thống ví/profile/chiến dịch thật, không nhân tài nguyên, không nâng miễn phí nhờ rollback. Đây là phần thay đổi luật lớn nhất sau khi đọc B/C/D, nên chia thành từng việc nhỏ và nghiệm thu cùng người sở hữu.
 
-- [ ] E3.1. D bỏ reward gear/bình R2/R3/boss và vàng bù40; mob/boss cấp vàng + Soul một lần sau xác thực tick, clear chỉ bonus vàng. Đồng bộ dữ liệu/generator items.json/UiItemCatalog cũ, room reward schema và đề xuất loot/upgrade mới. Không chỉ sửa UI mà để JSON/source cũ ghi đè luật khi rebuild.
-- [ ] E3.2. D triển khai ví profile đã lưu + Soul tạm/session, cấp thưởng rồi phát RewardEvent cho HUD; bank cùng checkpoint đầu chapter mới/thắng cuối. Retry/về menu bỏ Soul tạm; lưu story không bank. Thiết kế save schema2 và di trú an toàn schema/ID cũ trước khi dùng Continue.
-- [ ] E3.3. E nối shop4×2: hàng vũ khí Bạc/Vàng/Kim cương +HP, hàng giáp Bạc/Vàng/Kim cương +MP. Chỉ8 món hợp class, không Đồng; service kiểm tra class/tier cả khi UI ẩn đúng. Hiện ví/stock/trước-sau/lý do khóa, xác nhận thay đồ.
-- [ ] E3.4. ShopService cùng D/B kiểm tra đang ở đúng shop/chapter mở, item/class/tier/stock/vàng/cap bình; commit trừ tiền/stock + đổi đồ/bình nguyên vẹn. Click nhanh không nhân đồ, cho nâng thẳng nhưng không cùng/hạ bậc. B thay modifier, không cộng dồn.
-- [ ] E3.5. Giữ stock khi đóng/mở, shop sau boss vẫn của chapter nguồn; xong shop mới bank Soul/tạo checkpoint mới. Retry hoàn nguyên cả ví/đồ/bình/stock và khóa shop; UI không giữ cache cũ.
-- [ ] E3.6. Nối bảng nâng menu với UpgradeService điều phối D/B: ví Soul chung, bậc riêng fighter/mage cho HP/power/mana/skillDamage, tối đa3. Chỉ menu chính, chỉ tiêu số đã lưu; đổi tab class xem không đổi nhân vật Continue. Giá/bonus theo catalog đề xuất, không hardcode khác ở UI.
-- [ ] E3.7. D lưu nguyên tử phí Soul + bậc nâng và cập nhật vitals checkpoint đúng class nếu có, giữ nguyên tiến trình/stock/gold đầu chapter. Lưu lỗi không báo mua thành công; Continue/retry không hoàn phí hay xóa nâng. B tính base + meta + gear một lần, skill dùng hệ số gốc ×(1+0,1×bậc) theo số thử, không thêm level/XP.
+- [x] E3.1. D bỏ reward gear/bình R2/R3/boss và vàng bù40; mob/boss cấp vàng + Soul một lần sau xác thực tick, clear chỉ bonus vàng. Đồng bộ dữ liệu/generator items.json/UiItemCatalog cũ, room reward schema và đề xuất loot/upgrade mới. Không chỉ sửa UI mà để JSON/source cũ ghi đè luật khi rebuild.
+- [x] E3.2. D triển khai ví profile đã lưu + Soul tạm/session, cấp thưởng rồi phát RewardEvent cho HUD; bank cùng checkpoint đầu chapter mới/thắng cuối. Retry/về menu bỏ Soul tạm; lưu story không bank. Thiết kế save schema2 và di trú an toàn schema/ID cũ trước khi dùng Continue.
+- [x] E3.3. E nối shop4×2: hàng vũ khí Bạc/Vàng/Kim cương +HP, hàng giáp Bạc/Vàng/Kim cương +MP. Chỉ8 món hợp class, không Đồng; service kiểm tra class/tier cả khi UI ẩn đúng. Hiện ví/stock/trước-sau/lý do khóa, xác nhận thay đồ.
+- [x] E3.4. ShopService cùng D/B kiểm tra đang ở đúng shop/chapter mở, item/class/tier/stock/vàng/cap bình; commit trừ tiền/stock + đổi đồ/bình nguyên vẹn. Click nhanh không nhân đồ, cho nâng thẳng nhưng không cùng/hạ bậc. B thay modifier, không cộng dồn.
+- [x] E3.5. Giữ stock khi đóng/mở, shop sau boss vẫn của chapter nguồn; xong shop mới bank Soul/tạo checkpoint mới. Retry hoàn nguyên cả ví/đồ/bình/stock và khóa shop; UI không giữ cache cũ.
+- [x] E3.6. Nối bảng nâng menu với UpgradeService điều phối D/B: ví Soul chung, bậc riêng fighter/mage cho HP/power/mana/skillDamage, tối đa3. Chỉ menu chính, chỉ tiêu số đã lưu; đổi tab class xem không đổi nhân vật Continue. Giá/bonus theo catalog đề xuất, không hardcode khác ở UI.
+- [x] E3.7. D lưu nguyên tử phí Soul + bậc nâng và cập nhật vitals checkpoint đúng class nếu có, giữ nguyên tiến trình/stock/gold đầu chapter. Lưu lỗi không báo mua thành công; Continue/retry không hoàn phí hay xóa nâng. B tính base + meta + gear một lần, skill dùng hệ số gốc ×(1+0,1×bậc) theo số thử, không thêm level/XP.
 - [ ] E3.8. Cùng B/C/D cân lại boss đầu, giá shop và nguồn thu Soul sau khi bỏ đồ/bình miễn phí. Ghi kết quả từng tình huống AC, không coi giá180/340/520 hay thưởng1/10 Soul là đã kiểm chứng. Dùng ví dụ profile20→mua10→kiếm5 rồi chết→còn10 và giữ nâng để chặn exploit.
 
 **Hoàn thành khi:** không có item thưởng; tiền/Soul cấp một lần không phụ thuộc hiệu ứng; shop8 món/class và giao dịch nguyên vẹn. Soul tạm rollback, phần đã bank chỉ commit một lần; nâng riêng/class từ menu, giữ sau retry/Chơi mới và không hoàn phí; save/migration lỗi không mất dữ liệu. Các số cân bằng có ghi chú playtest.
 
-**Nghiệm thu:** AC10, AC13–17, AC26–29, AC32–33. E giữ UI/ShopService/UpgradeService điều phối; D giữ ví/profile/save/transaction; B giữ modifier/damage. UiShopView là ví dụ; menu nâng E1 chỉ đọc, chưa có giao dịch.
+**Nghiệm thu:** AC10, AC13–17, AC26–29, AC32–33. E giữ UI/ShopService/UpgradeService điều phối; D giữ ví/profile/save/transaction; B giữ modifier/damage. UiShopView vẫn là ví dụ riêng; runtime E3 dùng ShopView/ShopService/UpgradeService và SaveRepository thật.
 
 ## E4 — Truyện, nhật ký và luồng sau boss
 

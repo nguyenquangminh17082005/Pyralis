@@ -21,6 +21,8 @@ public class ProjectileSkill implements Skill {
         this.nextAvailableTime = 0f;
     }
 
+    public float damageCoefficient() { return DAMAGE_COEFFICIENT * caster.getSkillDamageMultiplier(); }
+
     @Override
     public Object getPreview(CombatContext context, Position aimDirection) {
         // tra ve du lieu hinh hoc cho UI ve tia ngam (duong thang)
@@ -60,7 +62,7 @@ public class ProjectileSkill implements Skill {
         projectile.init(
             caster.getId(),
             caster.getTeam(),
-            DAMAGE_COEFFICIENT,
+            damageCoefficient(),
             DamageType.MAGICAL,
             caster.getPosition(), // xuat phat tu vi tri cua nguoi ban
             velocity,

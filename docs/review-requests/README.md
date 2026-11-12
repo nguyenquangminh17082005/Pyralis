@@ -21,3 +21,15 @@ GitHub đã xác nhận assignee của từng issue và cả ba requested review
 | D | [Request #4](https://github.com/nguyenquangminh17082005/Pyralis/issues/4#issuecomment-6825188803) | RoomPlaySession/portal/Retry, death priority, reward/profile/shop |
 
 Chi tiết phạm vi đã chạy thật và phần còn chờ tại [e2-presentation.md](../e2-presentation.md). Gửi review chưa có nghĩa API đã được chấp thuận; E1/E2 vẫn mở.
+
+## E3 — cập nhật ngày 12/11/2026
+
+[PR E3 #10](https://github.com/nguyenquangminh17082005/Pyralis/pull/10) từ `codex/part-e3-economy` vào `codex/part-e2-presentation` đang mở, chưa merge. Đây là PR nối tiếp E2 #9, tránh gộp lặp diff E2. Đã yêu cầu cả B/C/D review.
+
+| Phần | Cập nhật đã gửi | Nội dung cần review |
+|---|---|---|
+| B | [Request #2](https://github.com/nguyenquangminh17082005/Pyralis/issues/2#issuecomment-6825750694) | MetaStats/Equipment/skill coefficient; nối damage thật |
+| C | [Request #3](https://github.com/nguyenquangminh17082005/Pyralis/issues/3#issuecomment-6825751468) | Playtest boss1/thu nhập/gear/meta khi AI/combat hoàn chỉnh |
+| D | [Request #4](https://github.com/nguyenquangminh17082005/Pyralis/issues/4#issuecomment-6825752343) | Schema2/migration, death RewardEvent, source shop, nâng/bank/checkpoint atomic |
+
+47 test và native UI/save smoke đã qua; phạm vi fixture, quy tắc migration và E3.8 còn mở ghi tại [e3-economy.md](../e3-economy.md). Request chưa được coi là accept; giữ nguyên các issue và PR nguồn B/C/D.

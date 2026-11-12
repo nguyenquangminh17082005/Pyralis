@@ -19,7 +19,7 @@
 
 ID: `{sword|staff|armor}_{bronze|silver|gold|diamond}`, `hp_potion`, `mana_potion`. 14 definitions, mỗi class thấy8 món. Shop4×2: hàng vũ khí Bạc/Vàng/Kim cương +HP, hàng giáp Bạc/Vàng/Kim cương +MP. Đồ Đồng và vũ khí sai class không bán/không hiện; service vẫn kiểm tra điều kiện.
 
-**Trạng thái dữ liệu:** `assets/data/items.json`/`UiItemCatalog.java`/ZIP cũ là snapshot chưa di trú; trường bossRewards còn gear/vàng bù là luật đã bị thay thế. E1 chỉ sửa Bronze starter/stock trong CampaignSession; E3 phải cập nhật cả generator và dữ liệu trước khi runtime dùng. Giá0/stock0 Đồng chỉ thể hiện đồ khởi đầu.
+**Trạng thái dữ liệu E3:** runtime `assets/data/items.json` và generator `UiItemCatalog.java` đã đồng bộ loot chỉ tiền/Soul cùng giá/bonus nâng. EconomyCatalog đọc cùng JSON; không còn boss item/vàng bù. Đã đối chiếu JSON tái tạo bằng generator và kiểm tra thu nhập logic; chưa playtest độ khó. ZIP cũ là snapshot lịch sử, không giải nén ghi đè runtime. Giá0/stock0 Đồng chỉ thể hiện đồ khởi đầu.
 
 Power hiệu lực = base + bonus nâng cấp riêng/class + vũ khí. Chưa nâng meta, fighter18 dùng kiếm Kim cương có36, mage14 dùng trượng có32; fighter nâng attack3 theo đề xuất có39. Skill bậc3 nhân hệ số gốc1,30; đây không phải damage cuối sau giáp/crit. Cùng DamageCalculator, không cộng attack speed/crit từ item. Giáp bonus cộng base, thay đồ bỏ modifier cũ; không áp meta/gear lại mỗi frame.
 
@@ -70,4 +70,4 @@ Hợp đồng lưu/giới hạn tại [integration-decisions.md](integration-dec
 
 ## Bàn giao
 
-B áp base/meta/gear và skill coefficient; D quản lý ví/Soul/room/reward/checkpoint/stock/save; E nối ShopService/UpgradeService/UI, C cùng nhóm cân độ khó. Khi thực hiện E3, cập nhật nguồn generator/dữ liệu runtime theo SPEC mới rồi mới dùng các script tái tạo; ghi kết quả AC26–33. Các file hiện tại chỉ là ví dụ/snapshot cũ, không thay service production.
+B áp base/meta/gear và skill coefficient; D quản lý ví/Soul/room/reward/checkpoint/stock/save; E nối ShopService/UpgradeService/UI, C cùng nhóm cân độ khó. E3 đã cập nhật generator/runtime và ghi kết quả AC26–33 tại [e3-economy.md](e3-economy.md). D review transaction/schema, B review modifier/skill; C cùng nhóm playtest cân bằng khi combat nối thật. Demo/ZIP cũ vẫn là snapshot, không thay service runtime.

@@ -44,6 +44,8 @@ public final class PyralisGame extends Game {
         showMainMenu("");
     }
 
+    public SaveRepository saves() { return saveRepository; }
+
     public Skin skin() {
         return skin;
     }
@@ -95,7 +97,7 @@ public final class PyralisGame extends Game {
 
         ProfileDto profile = loaded.data().profile != null ? loaded.data().profile : new ProfileDto();
         CampaignSession campaign = new CampaignSession(profile);
-        var baseStats = PlayableCharacterFactory.baseStats(characterId);
+        var baseStats = io.github.pyralis.economy.MetaStats.stats(characterId, profile);
         CheckpointDto checkpoint = campaign.startNewCampaign(
                 characterId,
                 FIRST_CHAPTER_ID,
