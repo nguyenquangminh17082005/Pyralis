@@ -42,6 +42,10 @@ ID equipment/stock lạ, rank/resource không hợp lệ hoặc schema2 thiếu 
 
 Ảnh tại `docs/screenshots/e3/`; ảnh mới khi chạy tool ở `build/e3-smoke/screenshots`.
 
+## Cập nhật E4
+
+E4 đã thay overlay truyện tối thiểu bằng ba đoạn lời văn, reader và nhật ký thật; xem [e4-story.md](e4-story.md). Phần mô tả E4 còn ở trên phản ánh baseline E3. Giá/độ khó và review B/D vẫn mở.
+
 ## Còn để chốt E3
 
 - B review MetaStats/Equipment/skill coefficient và nối damage thật; C nối AI/controller để chơi được combat.

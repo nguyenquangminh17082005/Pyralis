@@ -86,13 +86,15 @@ Nhánh `codex/part-e2-presentation` đã push; [PR #9](https://github.com/nguyen
 
 ## E4 — Truyện, nhật ký và luồng sau boss
 
+**Trạng thái 12/11:** E4.1–5 đã nối reader/journal/transaction thật trên `codex/part-e4-story`, 57test và native smoke qua. Nội dung viết theo outline SPEC với sự đồng ý của người dùng. Chờ B/C/D review và lượt chơi combat thật; chưa coi fixture là nghiệm thu toàn game. Chi tiết tại [e4-story.md](e4-story.md).
+
 **Mục tiêu:** truyện là nội dung đọc được, lưu mở khóa và xem lại được trong phiên chơi thật.
 
-- [ ] E4.1. Soạn lời văn chính thức cho `memory_01`, `memory_02`, `memory_03` từ cốt truyện nhóm đã chọn; lưu story definitions ở assets. Mục 11 SPEC hiện chỉ là outline, chưa thay cho ba đoạn văn hoàn chỉnh.
-- [ ] E4.2. Dựng StoryScreen/overlay: đo chiều cao sau wrap theo font/vùng đọc; vừa thì tĩnh, vượt thì cuộn từ dưới lên, tốc khởi đầu 24 pixel UI/giây. Có Tiếp tục/Bỏ qua, Tạm dừng bản cuộn; xem lại có cuộn tay.
-- [ ] E4.3. Phối hợp D: boss chết hợp lệ → cấp vàng/Soul session một lần → lưu story ID nhưng chưa bank Soul → đọc/bỏ qua → cổng/shop chapter nguồn, hoặc chốt Soul/thắng cuối cùng payload completedGame/checkpoint rỗng. Player/boss chết cùng tick ưu tiên thua; UI không tự cấp thưởng.
-- [ ] E4.4. Nhật ký từ menu: danh sách mở/khóa, xem lại không nhận vàng/Soul hoặc thay checkpoint/bank Soul. Bỏ qua vẫn giữ truyện; save profile không xóa ví/bậc nâng đã có. Đóng/mở game vẫn đọc được.
-- [ ] E4.5. Nối màn Thắng/truyện kết và luồng về menu/Chơi mới; bảo đảm gameplay dừng trong truyện, click Bỏ qua/Tiếp tục không thành đòn đánh. Thử nội dung dài ở cửa sổ nhỏ để không cắt mất chữ Việt.
+- [x] E4.1. Soạn lời văn chính thức cho `memory_01`, `memory_02`, `memory_03` từ cốt truyện nhóm đã chọn; lưu story definitions ở assets. Đã viết ba đoạn trong assets/data/stories.json theo outline mục11 SPEC; đây là lời văn mới được người dùng cho phép, không phải nguyên văn file truyện gốc.
+- [x] E4.2. Dựng StoryScreen/overlay: đo chiều cao sau wrap theo font/vùng đọc; vừa thì tĩnh, vượt thì cuộn từ dưới lên, tốc khởi đầu 24 pixel UI/giây. Có Tiếp tục/Bỏ qua, Tạm dừng bản cuộn; xem lại có cuộn tay.
+- [x] E4.3. Phối hợp D: boss chết hợp lệ → cấp vàng/Soul session một lần → lưu story ID nhưng chưa bank Soul → đọc/bỏ qua → cổng/shop chapter nguồn, hoặc chốt Soul/thắng cuối cùng payload completedGame/checkpoint rỗng. Player/boss chết cùng tick ưu tiên thua; UI không tự cấp thưởng.
+- [x] E4.4. Nhật ký từ menu: danh sách mở/khóa, xem lại không nhận vàng/Soul hoặc thay checkpoint/bank Soul. Bỏ qua vẫn giữ truyện; save profile không xóa ví/bậc nâng đã có. Đóng/mở game vẫn đọc được.
+- [x] E4.5. Nối màn Thắng/truyện kết và luồng về menu/Chơi mới; bảo đảm gameplay dừng trong truyện, click Bỏ qua/Tiếp tục không thành đòn đánh. Thử nội dung dài ở cửa sổ nhỏ để không cắt mất chữ Việt.
 
 **Hoàn thành khi:** ba đoạn có nội dung thật; đoạn ngắn/dài hiển thị đúng; bỏ qua rồi mở lại game vẫn có truyện trong Nhật ký; xem lại không cấp thưởng; boss cuối dẫn tới truyện kết/Thắng/menu đúng thứ tự.
 
