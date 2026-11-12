@@ -36,7 +36,7 @@ Bản 1, 12/11/2026. 20 tiếng tổng hợp bằng sóng sine/triangle/square g
 | `enemy-shot` | Bật dây và tiếng lao ngắn | Cung Thủ Tàn spawn mũi tên |
 | `boss-warning` | Báo hiệu thấp | Boss bắt đầu telegraph; không phát lại theo pose/frame |
 
-Đây là asset, manifest và bảng nghe thử. Chưa nối vào GameScreen, CombatSystem, ShopService hoặc event bus production. E nối sự kiện từ B/C/D; animation pose không phải nguồn phát tiếng độc lập vì dễ lặp.
+E5 đã nối AudioService/RoomAudioBridge/UI/transactions; xem [e5-audio.md](e5-audio.md). Attack/cast/dash/enemy-shot/boss-warning chờ B/C gọi typed CombatAudioEvent sau action thật; không phát theo pose/click preview. Phần mô tả asset ban đầu không thay cho kết quả nghe/mix thực tế.
 
 ## Tải và phối âm trong libGDX
 
@@ -60,3 +60,5 @@ Peak mỗi file được giữ khoảng 0,68 (chừa headroom), đầu/cuối fa
 `tools/RetroSynth.java`: tổng hợp và xuất WAV bằng Java Sound có sẵn trong JDK. `SfxCatalog.java`: thiết kế timbre, độ dài và mix của 20 cue. `BuildSfx.java`: tạo file, manifest và reel. Không có phụ thuộc thư viện âm thanh mới, API, sample bên ngoài hoặc key dịch vụ. Đây là tiếng tổng hợp retro, không phải hiệu ứng thu âm hiện thực hay đầu ra model tạo âm thanh.
 
 Chạy `tools/build-title-audio.ps1`; cùng input/mã nguồn cho output xác định. Nghe, chỉnh thông số cue ở `SfxCatalog.java`, tạo lại rồi cập nhật manifest đồng bộ. `RetroSynth` giữ peak, không dùng limiter runtime; các số gain trong JSON là điểm khởi đầu để playtest.
+
+E5 bổ sung một track gốc Embers Loop ở assets/audio/music, không thay20cue SFX. Settings tổng/SFX/nhạc đã có ở menu/pause và lưu riêng save chiến dịch. Real-audio smoke qua; nhóm vẫn cần nghe trên thiết bị mục tiêu.

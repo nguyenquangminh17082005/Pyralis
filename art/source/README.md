@@ -9,4 +9,4 @@ Hai file này là bản sao nguyên vẹn của ảnh người dùng cung cấp;
 
 Nguồn pháp sư được chọn là bản mũ tím/ngọc xanh, tương ứng `art/concepts/mage-spritesheet-reference.png`.
 
-Chạy `java tools/NormalizeCharacterSprites.java` từ gốc repo để tạo bản 256×128. Tool không ghi vào thư mục ảnh nguồn. Thông tin tác giả/nguồn sử dụng cần điền tại `docs/credits.md` trước bản nộp.
+Chạy `java tools/NormalizeCharacterSprites.java` từ gốc repo để tạo bản 256×128. Tool không ghi vào thư mục ảnh nguồn. Người dùng xác nhận ngày12/11/2026 rằng hai ảnh gốc được tự tạo với Meta AI; thông tin này đã ghi tại `docs/credits.md` và credits game.

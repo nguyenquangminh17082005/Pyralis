@@ -104,12 +104,14 @@ Nhánh `codex/part-e2-presentation` đã push; [PR #9](https://github.com/nguyen
 
 ## E5 — Âm thanh, thiết lập và hoàn thiện bản tích hợp
 
+**Trạng thái12/11:** audio service20SFX +Music gốc, settings menu/pause và Credits đã nối;69test, real-audio native và regression E4 qua. E5.2 mới nối sự kiện hiện có +typed hook B/C, E5.3 code settings xong nhưng còn nghe loa/tai nghe, E5.5 còn combat đầy đủ/máy thứ hai. Phase chưa đóng; chi tiết [e5-audio.md](e5-audio.md).
+
 **Mục tiêu:** nghe đúng sự kiện và hoàn tất luồng UI/audio của E trong bản chơi được.
 
-- [ ] E5.1. Tạo AudioService hoặc lớp tương đương: tải 20 SFX một lần bằng Sound, đọc cue/gain từ `assets/data/audio.json`, quản lý vòng đời voice/tài nguyên. Không phát theo frame animation hoặc load WAV mỗi lần đánh.
+- [x] E5.1. Tạo AudioService hoặc lớp tương đương: tải 20 SFX một lần bằng Sound, đọc cue/gain từ `assets/data/audio.json`, quản lý vòng đời voice/tài nguyên. Không phát theo frame animation hoặc load WAV mỗi lần đánh.
 - [ ] E5.2. Nối sự kiện từ B/C/D/UI: đòn/skill hợp lệ, trúng/bị thương/chết, lướt, bình, mua vật phẩm/nâng cấp, cổng/thua/thắng, UI. Dedupe death/portal/reward; áp minInterval/maxVoices, ưu tiên tiếng nguy hiểm. Có thể dùng shop-buy cho nâng thành công, chưa cần SFX mới; fade chết dùng thời gian trình bày.
 - [ ] E5.3. Hoàn thiện Thiết lập/âm lượng trong Pause: master, SFX, lưu lựa chọn; tắt âm có hiệu lực. Pause/mất focus dừng voice combat và không phát bù; tiếng UI/shop vẫn dùng được. Nghe thử trên loa/tai nghe, chỉnh mix khi nhiều địch cùng đánh.
-- [ ] E5.4. Sau khi SFX ổn, thêm nhạc nền có điều chỉnh âm lượng theo yêu cầu âm thanh tối thiểu hiện tại của SPEC; dùng Music và lưu nguồn/giấy phép. Có thể dùng một track lặp làm mức tối thiểu đề xuất, chưa cần nhạc riêng từng chapter. Nếu nhóm muốn bỏ nhạc nền khỏi bản nộp thì cần sửa phạm vi SPEC, không tự coi đã được bỏ.
+- [x] E5.4. Sau khi SFX ổn, thêm nhạc nền có điều chỉnh âm lượng theo yêu cầu âm thanh tối thiểu hiện tại của SPEC; dùng Music và lưu nguồn/giấy phép. Có thể dùng một track lặp làm mức tối thiểu đề xuất, chưa cần nhạc riêng từng chapter. Nếu nhóm muốn bỏ nhạc nền khỏi bản nộp thì cần sửa phạm vi SPEC, không tự coi đã được bỏ.
 - [ ] E5.5. Hoàn thiện credits và tài liệu phần E, xử lý chữ/resize/lỗi asset; cùng A đóng gói và chạy ngoài IDE trên máy thứ hai. Cùng cả nhóm đi hết game bằng hai nhân vật, chốt kết quả các AC E phụ trách; không còn nút trống, dữ liệu fixture hoặc tiếng/màn hình cũ còn hoạt động.
 
 **Hoàn thành khi:** toàn bộ luồng Menu → chơi → shop → boss → truyện → chapter mới → thua/retry hoặc thắng hoạt động với dữ liệu thật; các nút có chức năng; settings và tiếng ổn khi pause/chuyển cảnh. Nhạc nền là việc làm sau SFX, không làm chậm nghiệm thu riêng bộ SFX đã bàn giao.
