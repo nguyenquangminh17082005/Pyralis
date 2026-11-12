@@ -4,6 +4,8 @@ import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import io.github.pyralis.assets.GameAssetDirectory;
 import io.github.pyralis.model.PlayableCharacterFactory;
@@ -32,6 +34,10 @@ public final class PyralisGame extends Game {
     public void create() {
         assetsDirectory = GameAssetDirectory.locate();
         skin = new Skin(asset("ui/pyralis-ui.json"));
+        Texture soul = new Texture(asset("ui/icons/soul.png"));
+        soul.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        skin.add("soul-texture", soul);
+        skin.add("icon-soul", new TextureRegion(soul));
         String saveDirectory = System.getProperty("pyralis.saveDir");
         saveRepository = saveDirectory == null ? new SaveRepository()
                 : new SaveRepository(Path.of(saveDirectory));
@@ -129,6 +135,19 @@ public final class PyralisGame extends Game {
             Gdx.app.error("Campaign", "Cannot continue the saved campaign", error);
             showMainMenu("Không thể mở chiến dịch đã lưu. Vui lòng kiểm tra dữ liệu game.");
         }
+    }
+
+    public void openRoom(CampaignSession campaign, VitalsDto entryVitals) {
+        try { navigate(new GameScreen(this, campaign, entryVitals)); }
+        catch (RuntimeException error) {
+            Gdx.app.error("Campaign", "Cannot open the destination room", error);
+            showMainMenu("Không thể mở phòng kế. Bạn có thể tiếp tục từ checkpoint.");
+        }
+    }
+
+    public void retryChapter(CampaignSession campaign) {
+        campaign.retryChapter();
+        openRoom(campaign, null);
     }
 
     public void navigate(Screen nextScreen) {

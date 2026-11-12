@@ -29,7 +29,11 @@ All tile layers must have the same width and height as the map. Spawn rectangles
 - Validate connectivity between player/enemy spawns and the portal, using the same walls data as collision/pathfinding. Do not use sprite extents as hitboxes: trial player/mob hitboxes are 0.6x0.6 tiles and boss hitboxes 1.2x1.2 tiles.
 - Keep the existing layer names when replacing the placeholder so C, D, and the desktop screen can consume the same map contract.
 
-The loader validates layer types, dimensions, and spawn object shape. It does not yet validate whether every spawn rectangle is over walkable floor, so check that in Tiled and in the first group-authored map review.
+The loader validates layer types, dimensions, and spawn object shape. RoomPlaySession additionally rejects blocked player/enemy spawns; E2 tests validate paths from player to every spawn/portal and a 1.8-tile primary route.
+
+## E2 authored rooms
+
+`tools/build-room-assets.ps1` regenerates the original 32px tile sheet, Soul icon and three maps from RoomTemplates. The normal rooms are32×20 and boss36×24 trial dimensions. `RoomCatalog` maps c1_r1…c3_r4 to these templates and C's spawn compositions. See `docs/e2-presentation.md` for scope, native screenshots and pending combat/AI API wiring.
 
 ## Desktop package
 

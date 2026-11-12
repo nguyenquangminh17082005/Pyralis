@@ -19,4 +19,6 @@ Font tiêu đề Pyralis Ember: thiết kế gốc bằng mẫu lưới pixel tr
 
 20 SFX ở `assets/audio/sfx/`: tổng hợp nguyên bản bằng sóng/noise/chuỗi nốt trong `RetroSynth.java` và `SfxCatalog.java`, Codex hỗ trợ thiết kế theo yêu cầu nhóm ngày 12/11/2026. Không dùng sample thu âm/nhạc bên ngoài hoặc model tạo âm thanh. Reel chỉ ghép các tiếng cùng bộ, không phải nhạc nền. Ghi nhận hỗ trợ tạo asset/công cụ trong báo cáo đồ án.
 
-Hai ảnh `art/source/rooms/reference-layout-01.png` và `reference-layout-02.png`: người dùng cung cấp12/11/2026, đường đỏ gợi ý layout. Chưa rõ tác giả/quyền của nền ảnh; chỉ dùng tham khảo bố cục, không phải texture runtime. Tile/map riêng theo bố cục này còn nằm trong kế hoạch A/C/E.
+Hai ảnh `art/source/rooms/reference-layout-01.png` và `reference-layout-02.png`: người dùng cung cấp12/11/2026, đường đỏ gợi ý layout. Chưa rõ tác giả/quyền của nền ảnh; chỉ dùng tham khảo bố cục, không phải texture runtime.
+
+Tile sheet `assets/textures/rooms/ash-stone.png`, Soul icon `assets/ui/icons/soul.png`,3 TMX map và ảnh lưới layout: thiết kế gốc bằng Java pixel primitives trong `BuildRoomTiles.java`, hình học ở RoomTemplates, Codex hỗ trợ ngày12/11/2026. Không cắt/chỉnh nền ảnh tham khảo và không dùng model tạo ảnh cho bộ tile/icon này.

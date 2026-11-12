@@ -63,7 +63,7 @@ These hashes were refreshed from GitHub at the start of E1. Source branches rema
 2. B's `CombatContext` currently carries only simulation time. It does not expose active entities, collision/raycast, or a typed skill preview/cooldown snapshot. The UI cannot infer those fields safely.
 3. B's basic-attack methods return `null`, and skill/projectile code still contains TODO behavior. Compilation proves package compatibility, not functional combat.
 4. D's profile/save API has no saved Soul balance, per-class ranks, or schema migration. E1 displays the upgrade panel read-only; E3 must add these fields before enabling purchases.
-5. The menu enters A's `maps/test-room.tmx`; campaign room IDs are saved/restored, but room definitions and maps are not connected until E2.
+5. E2 now connects campaign room IDs to RoomCatalog and authored TMX maps with the real sprites/HUD. See `e2-presentation.md`; AI/cast/cooldown and new economy contracts are still pending.
 
 ## Việc còn lại trong E1
 

@@ -3,179 +3,140 @@ package io.github.pyralis.presentation;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.Screen;
-import com.badlogic.gdx.graphics.GL20;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
-import io.github.pyralis.assets.GameAssetDirectory;
 import io.github.pyralis.PyralisGame;
+import io.github.pyralis.assets.GameAssetDirectory;
+import io.github.pyralis.combat.ConeSlashSkill;
+import io.github.pyralis.combat.LegacySkillPreviewAdapter;
+import io.github.pyralis.combat.ProjectileSkill;
+import io.github.pyralis.combat.Skill;
+import io.github.pyralis.combat.SkillPreviewSnapshot;
+import io.github.pyralis.combat.Targeting;
 import io.github.pyralis.input.GameAction;
-import io.github.pyralis.input.InputFrame;
 import io.github.pyralis.input.LibGdxInputAdapter;
 import io.github.pyralis.input.PointerPress;
+import io.github.pyralis.input.ViewportInputGate;
 import io.github.pyralis.model.CombatEntity;
-import io.github.pyralis.model.PlayableCharacterFactory;
+import io.github.pyralis.model.Position;
+import io.github.pyralis.persistence.SaveDtos.VitalsDto;
 import io.github.pyralis.progression.CampaignSession;
-import io.github.pyralis.movement.PlayerMovement;
+import io.github.pyralis.progression.RoomCatalog;
+import io.github.pyralis.progression.RoomPlaySession;
+import io.github.pyralis.progression.RoomState;
 import io.github.pyralis.world.TiledRoom;
 import io.github.pyralis.world.TiledRoomLoader;
 import io.github.pyralis.world.WorldPoint;
-import java.util.ArrayDeque;
-import java.util.Deque;
+import java.util.List;
 
-/** Small integration screen proving input, map loading, camera and collision work together. */
+/** E2 room view and shared B/C/D state; combat execution awaits B #2. */
 public final class GameScreen implements Screen {
-    private static final float PROTOTYPE_MOVE_SPEED = 3.5f;
-    private static final float PLAYER_HITBOX_SIZE = PlayableCharacterFactory.PLAYER_HITBOX_SIZE;
-    private static final float FIXED_STEP = 1f / 60f;
-    private static final float MAX_FRAME_DELTA = 0.25f;
-    private static final int MAX_CATCH_UP_STEPS = 8;
+    private final PyralisGame game;
+    private final CameraRig camera = new CameraRig();
+    private final GameplayFlow flow = new GameplayFlow();
+    private final FixedStepClock clock = new FixedStepClock();
+    private final LibGdxInputAdapter input = new LibGdxInputAdapter();
+    private final TiledRoom map;
+    private final RoomPlaySession session;
+    private final RoomWorldRenderer renderer;
+    private final GameplayHud hud;
+    private final GameplayOverlays overlays;
+    private final ViewportInputGate inputGate;
+    private final InputMultiplexer processor;
+    private final Skill skill;
+    private Long target;
+    private boolean aiming;
+    private SkillPreviewSnapshot preview;
+    private Vector2 movement = new Vector2();
 
-    private final LibGdxInputAdapter inputAdapter = new LibGdxInputAdapter();
-    private final CameraRig cameraRig = new CameraRig();
-    private final ShapeRenderer shapeRenderer = new ShapeRenderer();
-    private final Deque<PointerPress> pendingClicks = new ArrayDeque<>();
-    private final TiledRoom room;
-    private final PlayerMovement playerMovement;
-    private final CombatEntity playerEntity;
-    private final CampaignNavigationBar navigation;
-    private final InputMultiplexer inputProcessor;
-
-    private Rectangle playerHitbox;
-    private WorldPoint lastAimPoint;
-    private float accumulatedTime;
-
-    public GameScreen() {
-        this(null, null);
+    public GameScreen(PyralisGame game, CampaignSession campaign) { this(game, campaign, null); }
+    public GameScreen(PyralisGame game, CampaignSession campaign, VitalsDto entryVitals) {
+        this.game = game;
+        var definition = RoomCatalog.room(campaign.getCurrentRoomId());
+        if (!definition.chapterId().equals(campaign.getCurrentChapterId())) throw new IllegalArgumentException("Room/chapter mismatch");
+        map = new TiledRoomLoader(GameAssetDirectory.locate()).load(definition.mapPath());
+        try { session = new RoomPlaySession(campaign, definition, map.geometry(), entryVitals); }
+        catch (RuntimeException error) { map.close(); throw error; }
+        renderer = new RoomWorldRenderer();
+        camera.setMapBounds(map.widthTiles(), map.heightTiles()); follow();
+        skill = "mage".equals(campaign.getCharacterId()) ? new ProjectileSkill(session.player()) : new ConeSlashSkill(session.player());
+        hud = new GameplayHud(game, session, this::onEscape, this::toggleAim);
+        overlays = new GameplayOverlays(game, hud.stage(), session, flow, this::clearInput,
+                () -> showOverlay(GameplayFlow.Overlay.NONE), this::retry, this::nextRoom);
+        inputGate = new ViewportInputGate(camera.viewport(), flow::blocksGameplay, () -> Gdx.graphics.getHeight(), hud::blocksPointer);
+        processor = new InputMultiplexer(hud.stage(), inputGate, input);
     }
-
-    public GameScreen(CampaignSession campaign) {
-        this(null, campaign);
-    }
-
-    public GameScreen(PyralisGame game, CampaignSession campaign) {
-        room = new TiledRoomLoader(GameAssetDirectory.locate()).load("maps/test-room.tmx");
-        playerMovement = new PlayerMovement(room.collisionWorld());
-        WorldPoint spawn = room.playerSpawn();
-        playerEntity = campaign != null ? PlayableCharacterFactory.create(campaign, spawn) : null;
-        playerHitbox = new Rectangle(spawn.x() - PLAYER_HITBOX_SIZE / 2f,
-                spawn.y() - PLAYER_HITBOX_SIZE / 2f,
-                PLAYER_HITBOX_SIZE, PLAYER_HITBOX_SIZE);
-        if (room.collisionWorld().isBlocked(playerHitbox)) {
-            room.close();
-            throw new IllegalStateException("The authored player spawn is blocked by the walls layer.");
-        }
-        cameraRig.setMapBounds(room.widthTiles(), room.heightTiles());
-        followPlayer();
-        navigation = game == null ? null : new CampaignNavigationBar(game, campaign, this::clearInput);
-        inputProcessor = navigation == null ? new InputMultiplexer(inputAdapter)
-                : new InputMultiplexer(navigation.stage(), inputAdapter);
-    }
-
-    @Override
-    public void show() {
-        Gdx.input.setInputProcessor(inputProcessor);
-    }
-
-    @Override
-    public void render(float delta) {
-        Gdx.gl.glClearColor(0.055f, 0.045f, 0.08f, 1f);
-        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
-
-        InputFrame frame = inputAdapter.captureFrame();
-        if (navigation != null && frame.actions().contains(GameAction.BACK)) navigation.requestMenu();
-        if (navigation == null || !navigation.blocksGameplay()) {
-            pendingClicks.addAll(frame.primaryPresses());
-            updatePlayer(frame.movementDirection(), delta);
-            updateAimPoint();
-        }
-        drawWorld();
-        if (navigation != null) navigation.render(delta);
-    }
-
-    private void updatePlayer(Vector2 direction, float delta) {
-        accumulatedTime += Math.min(delta, MAX_FRAME_DELTA);
-        int steps = 0;
-        while (accumulatedTime >= FIXED_STEP && steps < MAX_CATCH_UP_STEPS) {
-            playerHitbox = playerMovement.move(playerHitbox, direction,
-                    playerEntity == null ? PROTOTYPE_MOVE_SPEED
-                            : playerEntity.getEffectiveStats().getTotalRunSpeed(), FIXED_STEP);
-            if (playerEntity != null) {
-                playerEntity.getPosition().setX(playerHitbox.x + playerHitbox.width / 2f);
-                playerEntity.getPosition().setY(playerHitbox.y + playerHitbox.height / 2f);
+    @Override public void show() { Gdx.input.setInputProcessor(processor); }
+    @Override public void render(float delta) {
+        syncState();
+        var frame = input.captureFrame();
+        if (!flow.blocksGameplay()) {
+            if (frame.actions().contains(GameAction.TOGGLE_SKILL_AIM)) toggleAim();
+            if (!frame.secondaryPresses().isEmpty()) { aiming = false; preview = null; }
+            movement = frame.movementDirection();
+            clock.advance(delta, false, () -> { session.tick(FixedStepClock.STEP, movement); syncState(); });
+            follow();
+            for (PointerPress click : frame.primaryPresses()) {
+                if (!inputGate.contains(click.screenX(), click.screenY()) || flow.blocksGameplay()) continue;
+                WorldPoint point = camera.screenToWorld(click);
+                if (!aiming && session.room().getState() == RoomState.ACTIVE) {
+                    List<CombatEntity> enemies = session.enemies().stream().filter(entity -> entity.isAlive()).map(entity -> (CombatEntity) entity).toList();
+                    var selected = Targeting.getTargetAtPosition(new Position(point.x(), point.y()), enemies);
+                    target = selected == null ? null : selected.getId();
+                }
             }
-            followPlayer();
-            accumulatedTime -= FIXED_STEP;
-            steps++;
+            if (frame.actions().contains(GameAction.INTERACT) && session.portals().canInteract(
+                    session.player().getPosition().getX(), session.player().getPosition().getY())) showOverlay(GameplayFlow.Overlay.PORTAL);
+        } else { clock.advance(delta, true, () -> {}); movement.setZero(); }
+        if (aiming && !flow.blocksGameplay() && inputGate.contains(Gdx.input.getX(), Gdx.input.getY())) {
+            preview = LegacySkillPreviewAdapter.read(skill, session.player(), camera.screenToWorld(
+                    new PointerPress(Gdx.input.getX(), Gdx.input.getY())), session.simulationTime(), map.collisionWorld());
+        } else preview = null;
+        flow.advancePresentation(delta);
+        renderer.render(map, camera, session, flow.grayscale(), !movement.isZero()
+                && !flow.blocksGameplay() && session.room().getState() != RoomState.LOADING, movement.x, target, preview);
+        hud.update(session, target, aiming); overlays.sync(); hud.render(delta);
+    }
+    private void syncState() {
+        if (session.player().getVitals().isDead()) {
+            session.tick(0, Vector2.Zero); showOverlay(GameplayFlow.Overlay.FAILURE); return;
         }
-        if (steps == MAX_CATCH_UP_STEPS && accumulatedTime >= FIXED_STEP) {
-            accumulatedTime = 0f;
-        }
-        if (steps == 0) {
-            followPlayer();
-        }
-    }
-
-    private void followPlayer() {
-        cameraRig.follow(new WorldPoint(
-                playerHitbox.x + playerHitbox.width / 2f,
-                playerHitbox.y + playerHitbox.height / 2f));
-    }
-
-    private void updateAimPoint() {
-        while (!pendingClicks.isEmpty()) {
-            lastAimPoint = cameraRig.screenToWorld(pendingClicks.removeFirst());
+        switch (session.room().getState()) {
+            case STORY -> showOverlay(GameplayFlow.Overlay.STORY);
+            case VICTORY -> showOverlay(GameplayFlow.Overlay.VICTORY);
+            default -> { }
         }
     }
-
-    private void drawWorld() {
-        cameraRig.apply();
-        room.render(cameraRig.camera());
-        shapeRenderer.setProjectionMatrix(cameraRig.camera().combined);
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        shapeRenderer.setColor(0.31f, 0.86f, 0.76f, 1f);
-        shapeRenderer.rect(playerHitbox.x, playerHitbox.y,
-                playerHitbox.width, playerHitbox.height);
-        if (lastAimPoint != null) {
-            shapeRenderer.setColor(1f, 0.86f, 0.28f, 1f);
-            shapeRenderer.circle(lastAimPoint.x(), lastAimPoint.y(), 0.12f, 12);
-        }
-        shapeRenderer.end();
+    private void follow() { camera.follow(new WorldPoint(session.player().getPosition().getX(), session.player().getPosition().getY())); }
+    private void onEscape() {
+        if (aiming) { aiming = false; preview = null; return; }
+        if (flow.overlay() == GameplayFlow.Overlay.NONE) showOverlay(GameplayFlow.Overlay.PAUSE);
+        else if (flow.overlay() == GameplayFlow.Overlay.PAUSE || flow.overlay() == GameplayFlow.Overlay.PORTAL) showOverlay(GameplayFlow.Overlay.NONE);
     }
-
-    @Override
-    public void resize(int width, int height) {
-        cameraRig.resize(width, height);
-        if (navigation != null) navigation.stage().getViewport().update(width, height, true);
+    private void toggleAim() { if (!flow.blocksGameplay() && session.room().getState() == RoomState.ACTIVE) aiming = !aiming; }
+    private void showOverlay(GameplayFlow.Overlay next) {
+        if (flow.overlay() == next) return;
+        flow.show(next); clearInput();
     }
-
-    private void clearInput() {
-        inputAdapter.clear();
-        pendingClicks.clear();
-        lastAimPoint = null;
-        accumulatedTime = 0f;
+    private void clearInput() { input.clear(); clock.clear(); aiming = false; preview = null; target = null; movement.setZero(); }
+    private void retry() { clearInput(); game.retryChapter(session.campaign()); }
+    private void nextRoom() {
+        var handle = session.portals().getActivePortalHandle();
+        if (handle == null || !handle.sourceChapterId().equals(handle.destinationChapterId())) return;
+        var context = session.portals().confirmTransition(session.campaign().getCampaignId(), false, session.campaign().isShopUnlocked());
+        if (!session.room().beginTransition()) return;
+        session.campaign().advanceToDestination(context, null);
+        clearInput(); game.openRoom(session.campaign(), session.currentVitals());
     }
-
-    @Override
-    public void pause() {
-        clearInput();
-    }
-
-    @Override
-    public void resume() {
-        clearInput();
-    }
-
-    @Override
-    public void hide() {
-        clearInput();
-        if (Gdx.input.getInputProcessor() == inputProcessor) Gdx.input.setInputProcessor(null);
-    }
-
-    @Override
-    public void dispose() {
-        if (navigation != null) navigation.dispose();
-        shapeRenderer.dispose();
-        room.close();
-    }
+    public RoomPlaySession session() { return session; }
+    public GameplayFlow flow() { return flow; }
+    public CameraRig camera() { return camera; }
+    public boolean acceptRewardVisual(RewardVisualEvent event) { return hud.showReward(event, camera); }
+    public int activeRewardVisuals() { return hud.activeRewards(); }
+    public SkillPreviewSnapshot skillPreview() { return preview; }
+    public Long selectedTargetId() { return target; }
+    @Override public void resize(int width, int height) { camera.resize(width, height); hud.stage().getViewport().update(width, height, true); }
+    @Override public void pause() { if (!flow.blocksGameplay()) showOverlay(GameplayFlow.Overlay.PAUSE); clearInput(); }
+    @Override public void resume() { clearInput(); }
+    @Override public void hide() { clearInput(); if (Gdx.input.getInputProcessor() == processor) Gdx.input.setInputProcessor(null); }
+    @Override public void dispose() { hud.close(); renderer.close(); session.close(); map.close(); }
 }

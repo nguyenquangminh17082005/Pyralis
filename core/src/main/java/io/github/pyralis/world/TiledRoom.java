@@ -39,6 +39,10 @@ public final class TiledRoom implements AutoCloseable {
         return collisionWorld;
     }
 
+    public RoomGeometry geometry() {
+        return new RoomGeometry(collisionWorld, playerSpawn, enemySpawns, portalSpawn);
+    }
+
     public int widthTiles() {
         return widthTiles;
     }

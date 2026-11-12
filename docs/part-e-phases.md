@@ -15,7 +15,7 @@ Kế hoạch bản 2 ngày12/11/2026, theo SPEC v1.0 mục9, 10, 11, 16–18, ba
 - [ ] Tạo các asset/UI mới: tile/map hai template, icon/hiệu ứng Soul, bảng nâng cấp, overlay chết xám world.
 - [ ] Nối các bộ trên vào luồng game, dữ liệu và dịch vụ thật.
 
-`tools/PyralisUiDemo.java`/`TitleAudioPreview.java` là ví dụ; ví190/timer/giao dịch demo không phải chiến dịch. `PyralisGame` hiện mở menu; `GameScreen` vẫn dùng `maps/test-room.tmx` của A. B/C/D đã được đưa vào nhánh local; nội dung/schema cũ của D chưa được đồng bộ đầy đủ với các luật Soul/loot ở E3. `items.json`/UiItemCatalog/ZIP hiện có còn reward cũ, E3 phải di trú.
+`tools/PyralisUiDemo.java`/`TitleAudioPreview.java` là ví dụ; ví190/timer/giao dịch demo không phải chiến dịch. E2 nối GameScreen vào RoomCatalog/3TMX/sprite/HUD thật; API combat/AI và schema/reward mới vẫn chờ B/C/D. `items.json`/UiItemCatalog/ZIP hiện có còn reward cũ, E3 phải di trú.
 
 ## Tổng quan thứ tự
 
@@ -46,14 +46,18 @@ Kế hoạch bản 2 ngày12/11/2026, theo SPEC v1.0 mục9, 10, 11, 16–18, ba
 
 ## E2 — Phòng/tile, hitbox, HUD và màn chết
 
+Nhánh `codex/part-e2-presentation` đã push; [PR #9](https://github.com/nguyenquangminh17082005/Pyralis/pull/9) vào nhánh tích hợp, chờ B/C/D review. Chưa merge và chưa đóng phase.
+
 **Mục tiêu:** người chơi nhìn được trạng thái và điều khiển các luồng phòng/pause/thua mà không làm sai gameplay.
 
-- [ ] E2.1. A hỗ trợ tileset gọn32×32; C dựng normal-l-pairs/normal-four-bars theo hai ảnh và boss-open không tường trong, biên kín. Tường1 tile, lối chính≥2; kiểm tra đi được từ spawn tới mọi vùng quái/cổng bằng cùng walls/collision của A. Nền ít chi tiết, decoration không collision. E duyệt phối màu và vùng HUD.
-- [ ] E2.2. B/C/A thống nhất hitbox0,6 player/mob,1,2 boss, tách khỏi hình; source64/96px, neo chân JSON và Nearest. Camera follow như đã chốt. Dùng overlay debug để duyệt va chạm/spawn khi thực hiện phase, không đưa hình debug vào bản nộp.
+- [x] E2.1. Có tile32×32 và3 TMX normal-l-pairs/normal-four-bars/boss-open. Tường1tile, biên kín, route chính rộng1,8tile đi được; spawn/cổng liên thông. RoomCatalog ánh xạ12room ID và counts6/7/7/1; collision vẫn từ walls A. Kích thước32×20/36×24 là trial để review cùng C.
+- [x] E2.2. WorldSpriteBank đọc sprite64/96, origin JSON và Nearest; hitbox model0,6/1,2 độc lập hình. Camera follow/clamp, debug property mặc định tắt; native smoke tải đủ hai class/ba boss.
 - [ ] E2.3. Gắn HUD thật: tài nguyên/cooldown, vàng, Soul tổng và phần chưa lưu, bình/trang bị, phòng/địch/boss. Tạo icon Soul và hiệu ứng bay vàng/Soul tới HUD; chỉ nghe RewardEvent đã được D xác thực, không cộng tiền trong callback hình ảnh. Nếu service mới chưa xong, để rõ fixture tới E3.
 - [ ] E2.4. Nối target/vùng ngắm/bị chặn và boss HP/telegraph/phase theo B/C. Overlay cổng Đi tiếp/Shop/Hủy đọc sourceChapterId/nextRoomId từ D, R1 khóa/R2 mở; không tự tăng phòng hoặc tính lại raycast/damage trong UI.
 - [ ] E2.5. Dựng Pause/Thua/Thắng: khi chết D dừng mô phỏng ngay, E chuyển xám world khoảng0,4 giây theo đồng hồ trình bày rồi bảng giữ màu. Retry/Về menu không tự hồi sinh; nhắc mất tiến trình/Soul tạm. Khi mất focus tự pause; trở lại chờ người chơi.
 - [ ] E2.6. Chặn input xuyên overlay/viền viewport, hủy ngắm và xóa click chờ khi chuyển cảnh. Không tích lũy tick/cooldown khi pause/shop/truyện hoặc đợi fade. Retry dọn đạn/target/voice combat cũ; âm lượng nối E5.
+
+**Trạng thái triển khai E2 (12/11):** HUD tài nguyên/trang bị/gold/room/bossHP thật; target từ B; typed adapter preview2skill +raycast A; Dportal/transition giữ vitals; Pause/focus/failure0,4s/Retry và gate HUD/modal/letterbox đã có, 24test +native smoke pass. Có icon Soul/RewardFlights visual-only và Story/Victory view. Các mục3–6 còn mở do cooldown/attack/AI/telegraph, RewardEvent/Soul/shop thật và audio còn phụ thuộc #2/#3/#4/E3–E5; enemy hiện idle, không đánh dấu E2 hoàn thành từ fixture. Chi tiết: [e2-presentation.md](e2-presentation.md).
 
 **Hoàn thành khi:** hai template và boss map liên thông, tỉ lệ sprite/hitbox được duyệt; HUD/target/overlay dùng dữ liệu thật. Chết dừng ngay, world xám nhưng bảng có màu; Retry/menu đúng. Pause10 giây không hồi/chạy bù. Hiệu ứng tiền không thay số dư và không cần entity đi nhặt. Luồng thắng/truyện chốt E4.
 
