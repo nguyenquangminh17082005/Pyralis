@@ -41,11 +41,18 @@ public final class RoomPlaySession implements AutoCloseable {
     public RoomPlaySession(CampaignSession campaign, RoomDefinition definition, RoomGeometry geometry,
                            VitalsDto entryVitals, io.github.pyralis.combat.CombatCarryover entryCombat,
                            io.github.pyralis.world.NavigationMap navigation) {
+        this(campaign,definition,geometry,entryVitals,entryCombat,navigation,Math::random);
+    }
+    /** The composition root can supply a seeded roll stream for reproducible integration checks. */
+    public RoomPlaySession(CampaignSession campaign, RoomDefinition definition, RoomGeometry geometry,
+                           VitalsDto entryVitals, io.github.pyralis.combat.CombatCarryover entryCombat,
+                           io.github.pyralis.world.NavigationMap navigation, java.util.function.DoubleSupplier random) {
         if (entryCombat != null && entryVitals == null) throw new IllegalArgumentException("Carryover requires current vitals");
         this.campaign = campaign;
         this.definition = definition;
         this.geometry = geometry;
-        room = new RoomSession(definition);
+        room = new RoomSession(definition,campaign.getCampaignId());
+        if (!room.matchesCampaign(campaign)) throw new IllegalArgumentException("Room/campaign mismatch");
         movement = new PlayerMovement(geometry.collision());
         player = PlayableCharacterFactory.create(campaign, geometry.playerSpawn());
         if (entryVitals != null) {
@@ -65,7 +72,7 @@ public final class RoomPlaySession implements AutoCloseable {
         }
         room.completeSpawn(enemies.stream().map(EnemyCombatEntity::getId).toList());
         combat = new io.github.pyralis.combat.RoomCombatRuntime(player, enemies, geometry.collision(),
-                room.getRoomInstanceId(), () -> room.getState() == RoomState.ACTIVE && !gameplayBlocked);
+                room.getRoomInstanceId(), () -> room.getState() == RoomState.ACTIVE && !gameplayBlocked,random);
         combat.restore(entryCombat);
         if (navigation != null) combat.connectEnemies(enemies,navigation);
     }

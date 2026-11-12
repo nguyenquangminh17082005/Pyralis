@@ -12,6 +12,7 @@ public class RoomSession {
 
     private final String roomInstanceId;
     private final RoomDefinition definition;
+    private String campaignId;
     private final Set<Long> spawnedEnemyIds = new HashSet<>();
     private final Set<Long> defeatedEnemyIds = new HashSet<>();
 
@@ -29,7 +30,9 @@ public class RoomSession {
     private boolean rewardsGranted = false;
     private boolean portalPrepared = false;
 
-    public RoomSession(RoomDefinition definition) {
+    public RoomSession(RoomDefinition definition) { this(definition,null); }
+    public RoomSession(RoomDefinition definition, String campaignId) {
+        this.campaignId = campaignId;
         this.definition = Objects.requireNonNull(definition, "definition cannot be null");
         this.definition.validate();
         this.roomInstanceId = UUID.randomUUID().toString();
@@ -88,7 +91,14 @@ public class RoomSession {
             && playerAlive;
     }
 
+    public boolean matchesCampaign(CampaignSession campaign) {
+        return campaign != null && campaign.getCampaignId() != null
+                && definition.id().equals(campaign.getCurrentRoomId()) && definition.chapterId().equals(campaign.getCurrentChapterId())
+                && (campaignId == null || campaignId.equals(campaign.getCampaignId()));
+    }
     public RoomTickOutcome finishCombatTick(boolean playerAlive, CampaignSession campaign) {
+        if (!matchesCampaign(campaign)) return RoomTickOutcome.NONE;
+        if (campaignId == null) campaignId = campaign.getCampaignId();
         if (!playerAlive && (state == RoomState.ACTIVE || state == RoomState.LOADING
                 || state == RoomState.PORTAL_READY)) {
             state = RoomState.FAILED;
@@ -131,7 +141,7 @@ public class RoomSession {
     }
 
     public void onStoryFinished(CampaignSession campaign) {
-        if (state != RoomState.STORY) {
+        if (state != RoomState.STORY || !matchesCampaign(campaign)) {
             return;
         }
         if (definition.isFinalBossRoom()) {

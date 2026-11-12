@@ -8,20 +8,19 @@ public final class CampaignTransactions {
     private final SaveRepository repository;
     public CampaignTransactions(SaveRepository repository) { this.repository = repository; }
     public SaveRepository.SaveResult advance(CampaignSession campaign, RoomSession room, TransitionContext context) {
-        if (room.getState() != RoomState.PORTAL_READY || !room.getDefinition().id().equals(context.sourceRoomId()))
+        if (campaign == null || room == null || context == null || !room.matchesCampaign(campaign)
+                || room.getState() != RoomState.PORTAL_READY || !room.getDefinition().id().equals(context.sourceRoomId()))
             return failure("Phòng nguồn không còn sẵn sàng.");
         synchronized (repository) {
             var staged = campaign.fork();
             try {
-                if (context.isCrossChapter()) {
-                    var loaded = repository.load();
-                    if (loaded.data() == null || loaded.data().checkpoint == null
-                            || !campaign.getCampaignId().equals(loaded.data().checkpoint.campaignId)
-                            || !campaign.getCurrentChapterId().equals(loaded.data().checkpoint.chapterId))
-                        return failure("Checkpoint đã thay đổi hoặc không đọc được.");
-                    mergeLatestProfile(staged, loaded.data().profile);
-                    staged.bankPendingSouls();
-                }
+                var loaded = repository.load();
+                if (loaded.data() == null || loaded.data().checkpoint == null
+                        || !campaign.getCampaignId().equals(loaded.data().checkpoint.campaignId)
+                        || !campaign.getCurrentChapterId().equals(loaded.data().checkpoint.chapterId))
+                    return failure("Checkpoint đã thay đổi hoặc không đọc được.");
+                mergeLatestProfile(staged, loaded.data().profile);
+                if (context.isCrossChapter()) staged.bankPendingSouls();
                 var checkpoint = staged.advanceToDestination(context,
                         MetaStats.fullVitals(staged.getCharacterId(), staged.getProfileSnapshot()));
                 if (context.isCrossChapter()) {
@@ -34,7 +33,8 @@ public final class CampaignTransactions {
         }
     }
     public SaveRepository.SaveResult finishVictory(CampaignSession campaign, RoomSession room) {
-        if (room.getState() != RoomState.STORY || !room.getDefinition().isFinalBossRoom()) return failure("Chưa hoàn tất boss cuối.");
+        if (campaign == null || room == null || !room.matchesCampaign(campaign)
+                || room.getState() != RoomState.STORY || !room.getDefinition().isFinalBossRoom()) return failure("Chưa hoàn tất boss cuối.");
         synchronized (repository) {
             var loaded = repository.load();
             if (loaded.data() == null || loaded.data().checkpoint == null

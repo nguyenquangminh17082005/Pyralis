@@ -69,8 +69,9 @@ public final class GameScreen implements Screen {
         overlays = new GameplayOverlays(game, hud.stage(), session, flow, this::clearInput,
                 () -> showOverlay(GameplayFlow.Overlay.NONE), this::retry, this::nextRoom, this::openShop);
         stories = new BossStoryController(game, hud.stage(), session, () -> {
-            clearInput(); session.tick(0, Vector2.Zero);
+            clearInput();
             showOverlay(session.room().getState() == RoomState.VICTORY ? GameplayFlow.Overlay.VICTORY : GameplayFlow.Overlay.NONE);
+            session.tick(0, Vector2.Zero);
         });
         inputGate = new ViewportInputGate(camera.viewport(), flow::blocksGameplay, () -> Gdx.graphics.getHeight(), hud::blocksPointer);
         processor = new InputMultiplexer(hud.stage(), inputGate, input);
@@ -141,6 +142,7 @@ public final class GameScreen implements Screen {
     private void follow() { camera.follow(new WorldPoint(session.player().getPosition().getX(), session.player().getPosition().getY())); }
     private void onEscape() {
         if (overlays.settingsOpen()) return;
+        if (flow.overlay() == GameplayFlow.Overlay.SHOP && shopView != null) { shopView.escape(); return; }
         if (aiming) { aiming = false; preview = null; return; }
         if (flow.overlay() == GameplayFlow.Overlay.NONE) showOverlay(GameplayFlow.Overlay.PAUSE);
         else if (flow.overlay() == GameplayFlow.Overlay.PAUSE || flow.overlay() == GameplayFlow.Overlay.PORTAL) showOverlay(GameplayFlow.Overlay.NONE);
@@ -208,5 +210,5 @@ public final class GameScreen implements Screen {
     @Override public void pause() { stories.pause(); if (!flow.blocksGameplay()) showOverlay(GameplayFlow.Overlay.PAUSE); clearInput(); }
     @Override public void resume() { clearInput(); }
     @Override public void hide() { game.audio().setCombatBlocked(true); clearInput(); if (Gdx.input.getInputProcessor() == processor) Gdx.input.setInputProcessor(null); }
-    @Override public void dispose() { stories.close(); hud.close(); renderer.close(); session.close(); map.close(); }
+    @Override public void dispose() { if (shopView != null) shopView.hide(); stories.close(); hud.close(); renderer.close(); session.close(); map.close(); }
 }

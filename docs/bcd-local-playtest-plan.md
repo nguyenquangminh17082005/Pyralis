@@ -1,6 +1,6 @@
 # Kế hoạch hoàn thiện B/C/D để chơi thử trên máy
 
-Ngày 13/11/2026. Phase 1–3 đã triển khai/kiểm tra theo yêu cầu; Phase 4–5 chưa triển khai. Kết quả tại [phase1-combat.md](phase1-combat.md), [phase2-survival.md](phase2-survival.md) và [phase3-enemies.md](phase3-enemies.md).
+Ngày 13/11/2026. Phase 1–4 đã triển khai/kiểm tra theo yêu cầu; Phase 5 chưa triển khai. Kết quả tại [phase1-combat.md](phase1-combat.md), [phase2-survival.md](phase2-survival.md) [phase3-enemies.md](phase3-enemies.md) và [phase4-campaign.md](phase4-campaign.md).
 
 ## Bản làm việc và trạng thái xuất phát
 
@@ -52,7 +52,7 @@ Ngày 13/11/2026. Phase 1–3 đã triển khai/kiểm tra theo yêu cầu; Phas
 
 **Điều kiện qua:** cả ba mob và ba boss gây damage có thể né được; phòng không kẹt vì địch sau vật cản; AC09, AC24, AC30 và phần AI của AC12 đạt.
 
-## Phase 4 — Luồng chiến dịch thật, loot và checkpoint (D, phối hợp B/C/E)
+## Phase 4 — Đã triển khai và kiểm tra: luồng chiến dịch thật, loot và checkpoint (D, phối hợp B/C/E)
 
 **Đầu ra:** chơi từ phòng này qua phòng khác bằng combat, giao dịch và lưu thật.
 
@@ -80,6 +80,6 @@ Ngày 13/11/2026. Phase 1–3 đã triển khai/kiểm tra theo yêu cầu; Phas
 
 ## Cách thực hiện từ tin nhắn tiếp theo
 
-Thứ tự: Phase 1–3 (đã kiểm tra) → 4 → 5. Bước tiếp theo là Phase 4 khi người dùng yêu cầu. Mỗi phase có kiểm tra riêng, không chờ cuối mới build. Trước mỗi phase thông báo model phù hợp với chi phí và việc người dùng cần làm. Việc chọn model thực tế do người dùng thực hiện trong ứng dụng; không hứa model nào không mắc lỗi.
+Thứ tự: Phase 1–4 (đã kiểm tra) → 5. Bước tiếp theo là Phase 5 khi người dùng yêu cầu. Mỗi phase có kiểm tra riêng, không chờ cuối mới build. Trước mỗi phase thông báo model phù hợp với chi phí và việc người dùng cần làm. Việc chọn model thực tế do người dùng thực hiện trong ứng dụng; không hứa model nào không mắc lỗi.
 
 Trong Phase 1–4, người dùng chưa cần thao tác ngoài máy. Phase 5 cần người dùng chơi thử và nghe âm thanh; nếu có máy khác thì chạy thêm bản ZIP. B/C/D review sau khi có bản cụ thể và kết quả kiểm tra; việc họ accept vẫn tách khỏi việc code đã chạy local. Push/PR/merge được báo đúng trạng thái, không tự coi commit local là đã lên GitHub.
