@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Set;
 
 public final class SaveDtos {
-    public static final int CURRENT_SCHEMA_VERSION = 1;
+    public static final int CURRENT_SCHEMA_VERSION = 2;
 
     private SaveDtos() {}
 
@@ -25,6 +25,8 @@ public final class SaveDtos {
     }
 
     public static class ProfileDto {
+        public int soulBalance;
+        public Map<String, RanksDto> upgrades = new LinkedHashMap<>(Map.of("fighter", new RanksDto(), "mage", new RanksDto()));
         public Set<String> unlockedStoryIds = new LinkedHashSet<>();
         public boolean completedGame = false;
 
@@ -36,7 +38,25 @@ public final class SaveDtos {
                 copy.unlockedStoryIds.addAll(this.unlockedStoryIds);
             }
             copy.completedGame = this.completedGame;
+            copy.soulBalance = soulBalance;
+            copy.upgrades.clear();
+            upgrades.forEach((key, ranks) -> copy.upgrades.put(key, ranks.deepCopy()));
             return copy;
+        }
+    }
+
+    public static class RanksDto {
+        public int hp, power, mana, skillDamage;
+        public int rank(io.github.pyralis.economy.EconomyCatalog.Track track) {
+            return switch (track) { case HP -> hp; case POWER -> power; case MANA -> mana; case SKILL_DAMAGE -> skillDamage; };
+        }
+        public void increment(io.github.pyralis.economy.EconomyCatalog.Track track) {
+            switch (track) { case HP -> hp++; case POWER -> power++; case MANA -> mana++; case SKILL_DAMAGE -> skillDamage++; }
+        }
+        public RanksDto deepCopy() {
+            RanksDto result = new RanksDto();
+            result.hp = hp; result.power = power; result.mana = mana; result.skillDamage = skillDamage;
+            return result;
         }
     }
 

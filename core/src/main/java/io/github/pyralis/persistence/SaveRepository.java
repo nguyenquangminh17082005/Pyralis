@@ -40,13 +40,14 @@ public class SaveRepository {
         return Paths.get(System.getProperty("user.home"), ".pyralis");
     }
 
-    public SaveResult saveCheckpoint(ProfileDto profile, CheckpointDto checkpoint) {
+    public synchronized SaveResult saveCheckpoint(ProfileDto profile, CheckpointDto checkpoint) {
         SaveFileDto payload = new SaveFileDto(profile, checkpoint);
         return writeSaveAtomic(payload);
     }
 
-    public SaveResult saveProfileOnly(ProfileDto updatedProfile) {
+    public synchronized SaveResult saveProfileOnly(ProfileDto updatedProfile) {
         LoadResult current = load();
+        if (current.data() == null) return new SaveResult(false, "LOAD_FAILED", current.messageVi());
         CheckpointDto existingCheckpoint = (current.data() != null) ? current.data().checkpoint : null;
         SaveFileDto payload = new SaveFileDto(updatedProfile, existingCheckpoint);
         return writeSaveAtomic(payload);
@@ -63,6 +64,7 @@ public class SaveRepository {
 
             String serialized = json.prettyPrint(payload);
             Files.writeString(tempPath, serialized, StandardCharsets.UTF_8);
+            try (var channel = java.nio.channels.FileChannel.open(tempPath, java.nio.file.StandardOpenOption.WRITE)) { channel.force(true); }
 
             SaveFileDto verified = readAndValidateFile(tempPath);
             if (verified == null) {
@@ -71,30 +73,29 @@ public class SaveRepository {
             }
 
             if (Files.exists(mainPath)) {
-                try {
-                    readAndValidateFile(mainPath);
-                    Files.copy(mainPath, backupPath, StandardCopyOption.REPLACE_EXISTING);
-                } catch (Exception ignored) {
-                }
+                boolean validMain;
+                try { readAndValidateFile(mainPath); validMain = true; }
+                catch (Exception invalidMain) { validMain = false; }
+                if (validMain) Files.copy(mainPath, backupPath, StandardCopyOption.REPLACE_EXISTING);
             }
 
             try {
                 Files.move(tempPath, mainPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (IOException atomicUnsupported) {
-                Files.move(tempPath, mainPath, StandardCopyOption.REPLACE_EXISTING);
+            } catch (java.nio.file.AtomicMoveNotSupportedException atomicUnsupported) {
+                return new SaveResult(false, "ATOMIC_UNSUPPORTED", "Ổ lưu không hỗ trợ thay file nguyên tử. File cũ được giữ nguyên.");
             }
 
             return new SaveResult(true, "OK", "Đã lưu tiến trình thành công.");
         } catch (Exception e) {
-            return new SaveResult(false, "IO_ERROR", "Lỗi lưu game: " + e.getMessage());
+            return new SaveResult(false, "IO_ERROR", "Không thể lưu. Dữ liệu cũ được giữ nguyên. Vui lòng thử lại.");
         }
     }
 
-    public LoadResult load() {
+    public synchronized LoadResult load() {
         Path mainPath = saveDir.resolve(MAIN_FILE);
         Path backupPath = saveDir.resolve(BACKUP_FILE);
 
-        if (!Files.exists(mainPath)) {
+        if (!Files.exists(mainPath) && !Files.exists(backupPath)) {
             return new LoadResult(
                 LoadStatus.NEW_PROFILE_CREATED,
                 new SaveFileDto(new ProfileDto(), null),
@@ -106,6 +107,7 @@ public class SaveRepository {
             SaveFileDto data = readAndValidateFile(mainPath);
             return new LoadResult(LoadStatus.LOADED_MAIN, data, "Tải dữ liệu thành công.");
         } catch (Exception mainError) {
+            if (mainError instanceof UnsupportedVersionException) return new LoadResult(LoadStatus.CORRUPTED_UNRECOVERABLE, null, "File lưu từ phiên bản game khác. Dữ liệu được giữ nguyên.");
             if (Files.exists(backupPath)) {
                 try {
                     SaveFileDto backupData = readAndValidateFile(backupPath);
@@ -135,31 +137,32 @@ public class SaveRepository {
         if (content == null || content.isBlank()) {
             throw new IllegalArgumentException("Empty save file.");
         }
+        var tree = new com.badlogic.gdx.utils.JsonReader().parse(content);
+        int version = tree.getInt("schemaVersion", 1);
+        if (version < 1 || version > SaveDtos.CURRENT_SCHEMA_VERSION) throw new UnsupportedVersionException();
+        if (version == 2) {
+            var profileTree = tree.get("profile");
+            if (profileTree == null || !profileTree.has("soulBalance") || !profileTree.has("upgrades"))
+                throw new IllegalArgumentException("Incomplete schema 2 profile");
+            for (String character : java.util.List.of("fighter", "mage")) {
+                var ranksTree = profileTree.get("upgrades").get(character);
+                if (ranksTree == null || !ranksTree.has("hp") || !ranksTree.has("power")
+                        || !ranksTree.has("mana") || !ranksTree.has("skillDamage"))
+                    throw new IllegalArgumentException("Incomplete schema 2 ranks");
+            }
+        }
         SaveFileDto dto = json.fromJson(SaveFileDto.class, content);
+        dto.schemaVersion = version;
+        SaveValidation.migrate(dto);
         validateDto(dto);
         return dto;
     }
 
     private void validateDto(SaveFileDto dto) {
-        if (dto == null) {
-            throw new IllegalArgumentException("Save data is null.");
-        }
-        if (dto.schemaVersion != SaveDtos.CURRENT_SCHEMA_VERSION) {
-            throw new IllegalArgumentException("Unsupported schemaVersion: " + dto.schemaVersion);
-        }
-        if (dto.profile == null) {
-            throw new IllegalArgumentException("Missing profile section.");
-        }
-        if (dto.checkpoint != null) {
-            CheckpointDto cp = dto.checkpoint;
-            if (cp.campaignId == null || cp.characterId == null || cp.chapterId == null || cp.entryRoomId == null) {
-                throw new IllegalArgumentException("Checkpoint is missing required identifiers.");
-            }
-            if (cp.gold < 0 || cp.hpPotions < 0 || cp.manaPotions < 0) {
-                throw new IllegalArgumentException("Negative resource values in checkpoint.");
-            }
-        }
+        SaveValidation.validate(dto);
     }
+
+    private static final class UnsupportedVersionException extends IllegalArgumentException {}
 
     public enum LoadStatus {
         LOADED_MAIN,

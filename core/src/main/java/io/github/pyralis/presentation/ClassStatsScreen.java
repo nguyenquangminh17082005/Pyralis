@@ -9,9 +9,10 @@ import io.github.pyralis.PyralisGame;
 import io.github.pyralis.model.PlayableCharacterFactory;
 import io.github.pyralis.model.Stats;
 
-/** Read-only E1 layout for class stats and the four planned permanent upgrade tracks. */
+/** Menu-only permanent upgrades; all prices, ranks and commits come from economy services. */
 public final class ClassStatsScreen extends UiScreen {
     private String characterId;
+    private String message = "";
 
     public ClassStatsScreen(PyralisGame game, String characterId) {
         super(game);
@@ -38,12 +39,15 @@ public final class ClassStatsScreen extends UiScreen {
         root.add(fighterTab).width(220f).height(44f).pad(4f);
         root.add(mageTab).width(220f).height(44f).pad(4f).row();
 
-        Stats stats = PlayableCharacterFactory.baseStats(characterId);
+        var loaded = game.saves().load();
+        var profile = loaded.data() == null ? null : loaded.data().profile;
+        Stats stats = profile == null ? PlayableCharacterFactory.baseStats(characterId)
+                : io.github.pyralis.economy.MetaStats.stats(characterId, profile);
         Table statPanel = new Table(game.skin());
         statPanel.setBackground(game.skin().getDrawable("slot"));
         statPanel.pad(18f);
         statPanel.top().left();
-        statPanel.add(new Label(PlayableCharacterFactory.displayName(characterId) + " · Chỉ số cơ bản", game.skin(), "gold"))
+        statPanel.add(new Label(PlayableCharacterFactory.displayName(characterId) + " · Chỉ số + nâng vĩnh viễn", game.skin(), "gold"))
                 .colspan(2).left().padBottom(8f).row();
         statPanel.add(new Label(PlayableCharacterFactory.attackStyle(characterId), game.skin(), "small"))
                 .colspan(2).left().padBottom(10f).row();
@@ -63,7 +67,12 @@ public final class ClassStatsScreen extends UiScreen {
         addStat(statPanel, "Hồi stamina", stats.getRecoverySta() + " /giây");
         statPanel.add(new Label("Kỹ năng: " + PlayableCharacterFactory.skillName(characterId),
                 game.skin(), "gold")).colspan(2).left().padTop(12f).padBottom(4f).row();
-        Label skillDescription = new Label(PlayableCharacterFactory.skillDescription(characterId),
+        String description = PlayableCharacterFactory.skillDescription(characterId);
+        if (profile != null) {
+            float coefficient = ("fighter".equals(characterId) ? 1.8f : 2f) * io.github.pyralis.economy.MetaStats.skillMultiplier(characterId, profile);
+            description = description.replace("fighter".equals(characterId) ? "1,8×" : "2×", coefficient(coefficient));
+        }
+        Label skillDescription = new Label(description,
                 game.skin(), "small");
         skillDescription.setWrap(true);
         statPanel.add(skillDescription).colspan(2).width(380f).left().row();
@@ -74,19 +83,11 @@ public final class ClassStatsScreen extends UiScreen {
         upgradePanel.top().left();
         upgradePanel.add(new Label("Nâng cấp vĩnh viễn", game.skin(), "gold"))
                 .left().padBottom(4f).row();
-        upgradePanel.add(new Label("Xem trước bậc đầu · Tiến trình riêng cho từng class",
-                game.skin(), "small")).left().padBottom(10f).row();
-        addUpgrade(upgradePanel, "HP tối đa", Integer.toString(stats.getMaxHp()),
-                Integer.toString(stats.getMaxHp() + 5), 10);
-        addUpgrade(upgradePanel, "Sức tấn công", Integer.toString(stats.getBaseAttack()),
-                Integer.toString(stats.getBaseAttack() + 1), 10);
-        addUpgrade(upgradePanel, "Mana tối đa", Integer.toString(stats.getMaxMana()),
-                Integer.toString(stats.getMaxMana() + 5), 10);
-        float baseSkillCoefficient = "fighter".equals(characterId) ? 1.8f : 2.0f;
-        addUpgrade(upgradePanel, "Sát thương kỹ năng", coefficient(baseSkillCoefficient),
-                coefficient(baseSkillCoefficient * 1.1f), 20);
-        upgradePanel.add(new Label("Mỗi mục tối đa 3 bậc. Nâng cấp hiện chưa khả dụng.",
-                game.skin(), "small")).left().padTop(7f).row();
+        upgradePanel.add(new Label(profile == null ? loaded.messageVi() : "Mảnh Hồn đã lưu: " + profile.soulBalance,
+                game.skin(), "gold")).left().padBottom(10f).row();
+        for (var track : io.github.pyralis.economy.EconomyCatalog.Track.values()) addUpgrade(upgradePanel, track, profile);
+        Label status = new Label(message.isEmpty() ? "Mỗi mục tối đa 3 bậc. Chỉ mua tại menu chính." : message, game.skin(), "small");
+        status.setWrap(true); upgradePanel.add(status).width(635).left().padTop(8).row();
 
         root.add(statPanel).width(440f).height(480f).pad(8f).top();
         root.add(upgradePanel).width(700f).height(480f).pad(8f).top().row();
@@ -112,20 +113,35 @@ public final class ClassStatsScreen extends UiScreen {
         return String.format(java.util.Locale.ROOT, "%.2f×", value).replace('.', ',');
     }
 
-    private void addUpgrade(Table panel, String name, String currentValue,
-                            String nextValue, int nextRankPrice) {
-        Table row = new Table(game.skin());
-        row.setBackground(game.skin().getDrawable("slot"));
-        row.pad(8f, 12f, 8f, 12f);
-        row.add(new Label(name, game.skin(), "small")).width(185f).left();
-        row.add(new Label("Bậc — / 3", game.skin(), "small")).width(84f).left();
-        row.add(new Label(currentValue + " -> " + nextValue, game.skin(), "gold"))
-                .width(160f).left();
-        row.add(new Label(nextRankPrice + " Soul", game.skin(), "small")).width(70f).left();
+    private void addUpgrade(Table panel, io.github.pyralis.economy.EconomyCatalog.Track track,
+                            io.github.pyralis.persistence.SaveDtos.ProfileDto profile) {
+        var catalog = io.github.pyralis.economy.EconomyData.catalog();
+        int rank = profile == null ? 0 : profile.upgrades.get(characterId).rank(track);
+        String name = switch (track) { case HP -> "HP tối đa"; case POWER -> "Sức tấn công"; case MANA -> "Mana tối đa"; case SKILL_DAMAGE -> "Sát thương skill"; };
+        float base = switch (track) { case HP -> PlayableCharacterFactory.baseStats(characterId).getMaxHp();
+            case POWER -> PlayableCharacterFactory.baseStats(characterId).getBaseAttack();
+            case MANA -> PlayableCharacterFactory.baseStats(characterId).getMaxMana(); case SKILL_DAMAGE -> 1f; };
+        float current = base + catalog.bonus(track) * rank;
+        float next = base + catalog.bonus(track) * Math.min(3, rank + 1);
+        String values = track == io.github.pyralis.economy.EconomyCatalog.Track.SKILL_DAMAGE
+                ? coefficient(current) + " -> " + coefficient(next) : Math.round(current) + " -> " + Math.round(next);
+        int price = rank >= 3 ? 0 : catalog.price(track, rank);
+        Table row = new Table(game.skin()); row.setBackground(game.skin().getDrawable("slot")); row.pad(8, 12, 8, 12);
+        row.add(new Label(name, game.skin(), "small")).width(165).left();
+        row.add(new Label(profile == null ? "— / 3" : rank + " / 3", game.skin(), "small")).width(65);
+        row.add(new Label(values, game.skin(), "gold")).width(155).left();
+        row.add(new Label(rank >= 3 ? "Tối đa" : price + " Soul", game.skin(), "small")).width(82);
         TextButton buy = new TextButton("Nâng", game.skin(), "small");
-        buy.setDisabled(true);
-        row.add(buy).width(76f).height(36f);
-        panel.add(row).width(650f).height(66f).padBottom(7f).row();
+        buy.setName("upgrade-" + track.name());
+        buy.setDisabled(profile == null || rank >= 3 || profile.soulBalance < price);
+        buy.addListener(action(() -> {
+            buy.setDisabled(true);
+            var result = new io.github.pyralis.economy.UpgradeService(game.saves(), () -> game.getScreen() == this).purchase(characterId, track, rank);
+            message = result.success() ? "Đã nâng " + name + "." : result.messageVi();
+            com.badlogic.gdx.Gdx.app.postRunnable(this::rebuild);
+        }));
+        row.add(buy).width(76).height(36);
+        panel.add(row).width(650).height(66).padBottom(7).row();
     }
 
     private static ChangeListener action(Runnable callback) {

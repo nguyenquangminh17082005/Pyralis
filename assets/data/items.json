@@ -3,9 +3,12 @@
   "tierOrder":["bronze","silver","gold","diamond"],
   "startingEquipment":{"fighter":"sword_bronze","mage":"staff_bronze","armor":"armor_bronze"},
   "shopRule":{"clearedNormalRoomsRequired":2,"purchasableEquipmentTiers":[2,3,4],"resetStockOnNewChapter":true,"rejectSameOrLowerTier":true,"requiresPreviousTier":false},
-  "bossRewards":{
-    "chapter_1":{"gold":80,"fighterItem":"sword_silver","mageItem":"staff_silver","goldIfNoUpgrade":40},
-    "chapter_2":{"gold":80,"item":"armor_silver","goldIfNoUpgrade":40}
+  "loot":{"mobGold":8,"mobSouls":1,"bossGold":80,"bossSouls":10,"normalClearGold":10},
+  "upgrades":{
+    "HP":{"bonusPerRank":5,"prices":[10,20,30]},
+    "POWER":{"bonusPerRank":1,"prices":[10,20,30]},
+    "MANA":{"bonusPerRank":5,"prices":[10,20,30]},
+    "SKILL_DAMAGE":{"bonusPerRank":0.1,"prices":[20,40,60]}
   },
   "potions":{"restoreHp":40,"restoreMana":40,"carryLimitEach":3},
   "items":[

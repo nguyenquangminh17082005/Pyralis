@@ -19,19 +19,9 @@ public record RoomDefinition(
 ) {
     public record EnemySpawnEntry(String definitionId, String spawnId, boolean isBoss) {}
 
-    public record ClearReward(
-        int gold,
-        int hpPotions,
-        int manaPotions,
-        String rewardWeaponId,
-        int weaponAttackBonus,
-        String rewardArmorId,
-        int armorPhysicalBonus,
-        int armorMagicBonus
-    ) {
-        public static ClearReward normalRoom(int gold, int hpPotions, int manaPotions) {
-            return new ClearReward(gold, hpPotions, manaPotions, null, 0, null, 0, 0);
-        }
+    /** Room clear can only add gold; kill rewards are a separate once-per-death transaction. */
+    public record ClearReward(int gold) {
+        public ClearReward { if (gold < 0) throw new IllegalArgumentException("Negative clear reward"); }
     }
 
     public RoomDefinition {

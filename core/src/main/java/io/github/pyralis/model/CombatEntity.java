@@ -12,6 +12,12 @@ public abstract class CombatEntity extends Entity {
     protected  Team team ;
     private Consumer<CombatEntity> deathListener;
     private boolean deathEventFired;
+    private float skillDamageMultiplier = 1f;
+    public float getSkillDamageMultiplier() { return skillDamageMultiplier; }
+    public void setSkillDamageMultiplier(float value) {
+        if (!Float.isFinite(value) || value < 1f) throw new IllegalArgumentException("Invalid skill multiplier");
+        skillDamageMultiplier = value;
+    }
 
     public Stats getBaseStats() {
         return baseStats;

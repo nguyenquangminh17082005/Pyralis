@@ -12,21 +12,22 @@ final class GameplayOverlays {
     private final Stage stage;
     private final RoomPlaySession session;
     private final GameplayFlow flow;
-    private final Runnable clearInput, resume, retry, next;
+    private final Runnable clearInput, resume, retry, next, shop, story;
     private GameplayFlow.Overlay shown = GameplayFlow.Overlay.NONE;
     private Dialog dialog;
     GameplayOverlays(PyralisGame game, Stage stage, RoomPlaySession session, GameplayFlow flow,
-                     Runnable clearInput, Runnable resume, Runnable retry, Runnable next) {
+                     Runnable clearInput, Runnable resume, Runnable retry, Runnable next, Runnable shop, Runnable story) {
         this.game = game; this.stage = stage; this.session = session; this.flow = flow;
-        this.clearInput = clearInput; this.resume = resume; this.retry = retry; this.next = next;
+        this.clearInput = clearInput; this.resume = resume; this.retry = retry; this.next = next; this.shop = shop; this.story = story;
     }
+    void refresh() { shown = null; }
     void sync() {
         var desired = flow.overlay();
         if (desired == GameplayFlow.Overlay.FAILURE && flow.grayscale() < 1f) return;
         if (shown == desired) return;
         if (dialog != null) { dialog.hide(null); dialog = null; }
         shown = desired;
-        if (desired == GameplayFlow.Overlay.NONE) return;
+        if (desired == GameplayFlow.Overlay.NONE || desired == GameplayFlow.Overlay.SHOP) return;
         String title = switch (desired) {
             case PAUSE -> "Tạm dừng"; case PORTAL -> "Cổng dịch chuyển";
             case FAILURE -> "Thất bại"; case VICTORY -> "Chiến thắng";
@@ -38,6 +39,8 @@ final class GameplayOverlays {
                 if ("resume".equals(value)) resume.run();
                 if ("retry".equals(value)) retry.run();
                 if ("next".equals(value)) next.run();
+                if ("shop".equals(value)) shop.run();
+                if ("story".equals(value)) story.run();
                 if ("menu".equals(value)) game.showMainMenu("");
             }
             @Override public void hide() { super.hide(null); }
@@ -55,9 +58,9 @@ final class GameplayOverlays {
                 dialog.text("Chương " + handle.sourceChapterId().replace("chapter_", "")
                         + " · Phòng kế: " + handle.nextRoomId().substring(4));
                 dialog.button("Đi tiếp", "next");
-                TextButton shop = new TextButton(session.campaign().isShopUnlocked()
-                        ? "Shop · Chưa khả dụng" : "Shop · Sau phòng 2", game.skin(), "small");
-                shop.setDisabled(true); dialog.getButtonTable().add(shop).minWidth(210).height(44).pad(5);
+                TextButton shopButton = new TextButton(session.campaign().isShopUnlocked() ? "Cửa hàng" : "Shop · Sau phòng 2", game.skin(), "small");
+                shopButton.setDisabled(!session.campaign().isShopUnlocked());
+                dialog.button(shopButton, "shop");
                 dialog.button("Hủy", "resume");
             }
             case FAILURE -> {
@@ -65,7 +68,7 @@ final class GameplayOverlays {
                 dialog.button("Thử lại chương", "retry"); dialog.button("Về menu", "menu");
             }
             case VICTORY -> { dialog.text("Ngọn lửa vẫn còn cháy."); dialog.button("Về menu", "menu"); }
-            case STORY -> { dialog.text("Một ký ức mới đã được mở.\nNhật ký truyện sẽ có trong bản tiếp theo."); dialog.button("Về menu", "menu"); }
+            case STORY -> { dialog.text("Một ký ức mới đã được mở.\nNgọn lửa dẫn bạn tới chương tiếp theo."); dialog.button("Tiếp tục", "story"); dialog.button("Về menu", "menu"); }
             default -> { }
         }
         dialog.show(stage, null);

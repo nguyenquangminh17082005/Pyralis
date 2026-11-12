@@ -72,6 +72,7 @@ final class GameplayHud implements AutoCloseable {
         int[] max = {stats.getMaxHp(), stats.getMaxMana(), stats.getMaxSta()};
         for (int i = 0; i < 3; i++) { bars[i].setValue(max[i] <= 0 ? 0 : (float) current[i] / max[i]); values[i].setText(current[i] + " / " + max[i]); }
         var campaign = session.campaign(); gold.setText(Integer.toString(campaign.getGold()));
+        soul.setText(campaign.getProfileSnapshot().soulBalance + " (+" + campaign.getSoulsEarnedInChapter() + " tạm)");
         location.setText("Chương " + campaign.getCurrentChapterId().replace("chapter_", "")
                 + " · Phòng " + session.definition().id().substring(4) + " · Địch còn: " + session.room().getRemainingEnemyCount());
         target.setText(session.enemies().stream().filter(entity -> selectedTarget != null && entity.getId() == selectedTarget && entity.isAlive())

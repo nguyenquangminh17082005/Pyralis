@@ -36,7 +36,7 @@ public final class RoomCatalog {
         return new RoomDefinition("c" + chapter + "_r" + index, "chapter_" + chapter,
                 boss ? RoomType.BOSS : RoomType.NORMAL, "maps/" + template + ".tmx",
                 "player-start", "portal", entries,
-                RoomDefinition.ClearReward.normalRoom(boss ? 0 : 10, 0, 0), next,
+                new RoomDefinition.ClearReward(boss ? 0 : io.github.pyralis.economy.EconomyData.catalog().clearGold()), next,
                 boss && chapter < 3 ? "chapter_" + (chapter + 1) : null,
                 boss ? "memory_0" + chapter : null, boss && chapter == 3);
     }
