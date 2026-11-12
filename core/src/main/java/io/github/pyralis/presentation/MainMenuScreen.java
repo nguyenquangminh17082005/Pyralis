@@ -50,12 +50,14 @@ public final class MainMenuScreen extends UiScreen {
         panel.add(journal).row();
 
         TextButton settings = new TextButton("Thiết lập", game.skin());
-        settings.setDisabled(true);
+        settings.addListener(action(game::showSettings));
         panel.add(settings).row();
 
         TextButton exit = new TextButton("Thoát", game.skin());
         exit.addListener(action(Gdx.app::exit));
-        panel.add(exit).padTop(12f).row();
+        panel.add(exit).padTop(6f).row();
+        TextButton credits = new TextButton("Credits & nguồn", game.skin(), "small"); credits.addListener(action(game::showCredits));
+        panel.add(credits).height(34).row();
 
         if (message != null && !message.isBlank()) {
             Label status = new Label(message, game.skin(), "small");

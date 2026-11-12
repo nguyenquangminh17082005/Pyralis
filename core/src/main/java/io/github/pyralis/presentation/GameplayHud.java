@@ -30,7 +30,7 @@ final class GameplayHud implements AutoCloseable {
     private final Table bossPanel;
     private final RewardFlights rewards;
     GameplayHud(PyralisGame game, RoomPlaySession session, Runnable pause, Runnable aim) {
-        var skin = game.skin(); rewards = new RewardFlights(stage, skin);
+        var skin = game.skin(); UiAudio.install(stage, game.audio()); rewards = new RewardFlights(stage, skin);
         Table vitals = panel(game, 16, 582, 330, 122);
         String[] styles = {"hp", "mp", "stamina"};
         for (int i = 0; i < 3; i++) {
@@ -77,7 +77,7 @@ final class GameplayHud implements AutoCloseable {
                 + " · Phòng " + session.definition().id().substring(4) + " · Địch còn: " + session.room().getRemainingEnemyCount());
         target.setText(session.enemies().stream().filter(entity -> selectedTarget != null && entity.getId() == selectedTarget && entity.isAlive())
                 .findFirst().map(entity -> entity.getName() + "  " + entity.getHp() + "/" + entity.getMaxHp()).orElse(""));
-        equipment.setText("HP ×" + campaign.getHpPotions() + "   MP ×" + campaign.getManaPotions()
+        equipment.setText("1: HP ×" + campaign.getHpPotions() + "   2: MP ×" + campaign.getManaPotions()
                 + "\n" + itemName(campaign.getWeaponId()) + " · " + itemName(campaign.getArmorId()));
         skill.setText(aiming ? "Đang ngắm\nHủy: phải" : "CD: —");
         var boss = session.enemies().stream().filter(entity -> entity.getRole() == EnemyRole.BOSS).findFirst();

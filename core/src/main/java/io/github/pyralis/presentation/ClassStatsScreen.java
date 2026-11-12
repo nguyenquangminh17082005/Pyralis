@@ -137,6 +137,7 @@ public final class ClassStatsScreen extends UiScreen {
         buy.addListener(action(() -> {
             buy.setDisabled(true);
             var result = new io.github.pyralis.economy.UpgradeService(game.saves(), () -> game.getScreen() == this).purchase(characterId, track, rank);
+            game.audio().ui(result.success() ? "shop-buy" : "ui-denied");
             message = result.success() ? "Đã nâng " + name + "." : result.messageVi();
             com.badlogic.gdx.Gdx.app.postRunnable(this::rebuild);
         }));

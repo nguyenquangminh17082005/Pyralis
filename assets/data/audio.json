@@ -1,4 +1,4 @@
-{"schemaVersion":1,"sampleRate":22050,"channels":1,"bitsPerSample":16,"format":"PCM_WAV","masterDefault":0.8,"sfxDefault":0.8,"mixStatus":"initial-tune-in-game","cues":[
+{"schemaVersion":1,"sampleRate":22050,"channels":1,"bitsPerSample":16,"format":"PCM_WAV","masterDefault":0.8,"sfxDefault":0.8,"musicDefault":0.35,"music":{"file":"audio/music/embers-loop.wav","volume":0.25,"loop":true},"mixStatus":"initial-tune-in-game","cues":[
 {"id":"sword-swing","name":"Chém thường","category":"combat","file":"audio/sfx/sword-swing.wav","durationSeconds":0.240,"volume":0.48,"minIntervalMs":90,"maxVoices":3,"loop":false},
 {"id":"ash-cleave","name":"Trảm Tro","category":"combat","file":"audio/sfx/ash-cleave.wav","durationSeconds":0.560,"volume":0.65,"minIntervalMs":150,"maxVoices":2,"loop":false},
 {"id":"mage-bolt","name":"Đạn phép thường","category":"combat","file":"audio/sfx/mage-bolt.wav","durationSeconds":0.300,"volume":0.46,"minIntervalMs":100,"maxVoices":3,"loop":false},
