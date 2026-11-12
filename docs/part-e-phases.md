@@ -65,6 +65,8 @@ Nhánh `codex/part-e2-presentation` đã push; [PR #9](https://github.com/nguyen
 
 ## E3 — Loot vàng/Soul, shop và nâng cấp menu
 
+[PR #10](https://github.com/nguyenquangminh17082005/Pyralis/pull/10) đang mở từ `codex/part-e3-economy` vào E2; B/C/D được yêu cầu review. Chưa merge.
+
 **Trạng thái 12/11:** E3.1–7 đã nối service/UI thật trên `codex/part-e3-economy`, 47test và native smoke qua. Đang chờ B/D review và E3.8 playtest combat/giá; phase chưa đóng. Chi tiết/migration/phạm vi fixture: [e3-economy.md](e3-economy.md).
 
 **Mục tiêu:** dùng một hệ thống ví/profile/chiến dịch thật, không nhân tài nguyên, không nâng miễn phí nhờ rollback. Đây là phần thay đổi luật lớn nhất sau khi đọc B/C/D, nên chia thành từng việc nhỏ và nghiệm thu cùng người sở hữu.

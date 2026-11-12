@@ -2,6 +2,8 @@
 
 12/11/2026. Nhánh `codex/part-e3-economy` dựa trên E2 `69bbb71`. Đây là triển khai để B/C/D review, chưa merge và chưa coi giá/độ khó là đã cân bằng. Combat/AI còn TODO của B/C từ E1/E2; không thêm phím gian lận vào game để thay chúng.
 
+[PR E3 #10](https://github.com/nguyenquangminh17082005/Pyralis/pull/10) đang mở vào `codex/part-e2-presentation`; đã yêu cầu B/C/D review và cập nhật các issue #2/#3/#4. Không merge hoặc đóng request tự động.
+
 ## Phần đã nối
 
 - `EconomyCatalog` đọc `assets/data/items.json`, cùng dữ liệu do `tools/UiItemCatalog.java` xuất. Đã đối chiếu JSON tái tạo với runtime. Có 14 item definitions, loot tiền/Soul và giá/bonus 4 mục nâng; không còn boss item/gold bù. `RoomDefinition.ClearReward` chỉ còn vàng, không còn trường thưởng gear/bình.
