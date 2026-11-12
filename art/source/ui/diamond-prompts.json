@@ -1,0 +1,7 @@
+{
+  "tool": "built-in image_gen",
+  "date": "2026-11-12",
+  "reference": "gear-icons.png (style only)",
+  "output": "diamond-icons.png",
+  "prompt": "Use case: stylized-concept. Asset type: transparent pixel art RPG inventory atlas. Reference image: existing bronze/silver/gold gear sheet, match its chunky black outlines and simple low-resolution blocks. Create ONLY THREE separate DIAMOND-tier equipment icons in one horizontal row of 3 equally sized square cells: left a diagonal sword pointed up-right, center diagonal wizard staff with forked head and bright cyan gemstone, right front-facing chest armor with shoulder pads. Highest tier should be pale icy cyan/diamond crystal with white facets, teal shadow and a few deep blue details; visibly distinct from silver metal. Simple readable silhouettes at 32x32 pixels, thick dark outline, restrained flat palette, no gradients no blur no glow. Transparent background, generous equal padding, no text, no labels, no grids, no extra objects. All three icons entirely inside their own cells. Landscape 3:1 atlas."
+}

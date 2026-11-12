@@ -1,0 +1,22 @@
+{"schemaVersion":1,"sampleRate":22050,"channels":1,"bitsPerSample":16,"format":"PCM_WAV","masterDefault":0.8,"sfxDefault":0.8,"mixStatus":"initial-tune-in-game","cues":[
+{"id":"sword-swing","name":"Chém thường","category":"combat","file":"audio/sfx/sword-swing.wav","durationSeconds":0.240,"volume":0.48,"minIntervalMs":90,"maxVoices":3,"loop":false},
+{"id":"ash-cleave","name":"Trảm Tro","category":"combat","file":"audio/sfx/ash-cleave.wav","durationSeconds":0.560,"volume":0.65,"minIntervalMs":150,"maxVoices":2,"loop":false},
+{"id":"mage-bolt","name":"Đạn phép thường","category":"combat","file":"audio/sfx/mage-bolt.wav","durationSeconds":0.300,"volume":0.46,"minIntervalMs":100,"maxVoices":3,"loop":false},
+{"id":"primordial-flame","name":"Mũi Lửa Khởi Nguyên","category":"combat","file":"audio/sfx/primordial-flame.wav","durationSeconds":0.660,"volume":0.65,"minIntervalMs":150,"maxVoices":2,"loop":false},
+{"id":"hit","name":"Trúng đòn","category":"combat","file":"audio/sfx/hit.wav","durationSeconds":0.160,"volume":0.35,"minIntervalMs":65,"maxVoices":3,"loop":false},
+{"id":"player-hurt","name":"Người chơi bị thương","category":"combat","file":"audio/sfx/player-hurt.wav","durationSeconds":0.340,"volume":0.64,"minIntervalMs":180,"maxVoices":1,"loop":false},
+{"id":"enemy-death","name":"Quái chết","category":"combat","file":"audio/sfx/enemy-death.wav","durationSeconds":0.450,"volume":0.45,"minIntervalMs":100,"maxVoices":2,"loop":false},
+{"id":"boss-death","name":"Boss chết","category":"combat","file":"audio/sfx/boss-death.wav","durationSeconds":1.480,"volume":0.70,"minIntervalMs":1000,"maxVoices":1,"loop":false},
+{"id":"dash","name":"Lướt","category":"combat","file":"audio/sfx/dash.wav","durationSeconds":0.220,"volume":0.42,"minIntervalMs":120,"maxVoices":2,"loop":false},
+{"id":"potion-hp","name":"Uống bình HP","category":"item","file":"audio/sfx/potion-hp.wav","durationSeconds":0.490,"volume":0.55,"minIntervalMs":300,"maxVoices":1,"loop":false},
+{"id":"potion-mp","name":"Uống bình MP","category":"item","file":"audio/sfx/potion-mp.wav","durationSeconds":0.570,"volume":0.55,"minIntervalMs":300,"maxVoices":1,"loop":false},
+{"id":"shop-buy","name":"Mua thành công","category":"ui","file":"audio/sfx/shop-buy.wav","durationSeconds":0.600,"volume":0.55,"minIntervalMs":200,"maxVoices":1,"loop":false},
+{"id":"ui-hover","name":"Rê nút","category":"ui","file":"audio/sfx/ui-hover.wav","durationSeconds":0.055,"volume":0.22,"minIntervalMs":90,"maxVoices":1,"loop":false},
+{"id":"ui-click","name":"Chọn nút","category":"ui","file":"audio/sfx/ui-click.wav","durationSeconds":0.110,"volume":0.36,"minIntervalMs":80,"maxVoices":1,"loop":false},
+{"id":"ui-denied","name":"Thao tác bị từ chối","category":"ui","file":"audio/sfx/ui-denied.wav","durationSeconds":0.250,"volume":0.42,"minIntervalMs":180,"maxVoices":1,"loop":false},
+{"id":"portal-open","name":"Cổng mở","category":"progress","file":"audio/sfx/portal-open.wav","durationSeconds":1.120,"volume":0.62,"minIntervalMs":700,"maxVoices":1,"loop":false},
+{"id":"defeat","name":"Thua","category":"progress","file":"audio/sfx/defeat.wav","durationSeconds":1.400,"volume":0.62,"minIntervalMs":1000,"maxVoices":1,"loop":false},
+{"id":"victory","name":"Thắng","category":"progress","file":"audio/sfx/victory.wav","durationSeconds":1.600,"volume":0.65,"minIntervalMs":1000,"maxVoices":1,"loop":false},
+{"id":"enemy-shot","name":"Cung thủ bắn","category":"combat","file":"audio/sfx/enemy-shot.wav","durationSeconds":0.230,"volume":0.36,"minIntervalMs":100,"maxVoices":3,"loop":false},
+{"id":"boss-warning","name":"Boss báo đòn","category":"combat","file":"audio/sfx/boss-warning.wav","durationSeconds":0.480,"volume":0.58,"minIntervalMs":300,"maxVoices":1,"loop":false}
+]}

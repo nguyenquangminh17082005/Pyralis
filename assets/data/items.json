@@ -1,0 +1,26 @@
+{
+  "schemaVersion":2,"balanceStatus":"proposed-for-playtest","currency":"gold",
+  "tierOrder":["bronze","silver","gold","diamond"],
+  "startingEquipment":{"fighter":"sword_bronze","mage":"staff_bronze","armor":"armor_bronze"},
+  "shopRule":{"clearedNormalRoomsRequired":2,"purchasableEquipmentTiers":[2,3,4],"resetStockOnNewChapter":true,"rejectSameOrLowerTier":true,"requiresPreviousTier":false},
+  "bossRewards":{
+    "chapter_1":{"gold":80,"fighterItem":"sword_silver","mageItem":"staff_silver","goldIfNoUpgrade":40},
+    "chapter_2":{"gold":80,"item":"armor_silver","goldIfNoUpgrade":40}
+  },
+  "potions":{"restoreHp":40,"restoreMana":40,"carryLimitEach":3},
+  "items":[
+{"id":"sword_bronze","name":"Kiếm Đồng","kind":"sword","tier":1,"price":0,"attackBonus":0,"armorBonus":0,"magicResistBonus":0,"stockPerChapter":0,"icon":"icon-sword-bronze","compatibleCharacter":"fighter"},
+{"id":"sword_silver","name":"Kiếm Bạc","kind":"sword","tier":2,"price":180,"attackBonus":6,"armorBonus":0,"magicResistBonus":0,"stockPerChapter":1,"icon":"icon-sword-silver","compatibleCharacter":"fighter"},
+{"id":"sword_gold","name":"Kiếm Vàng","kind":"sword","tier":3,"price":340,"attackBonus":12,"armorBonus":0,"magicResistBonus":0,"stockPerChapter":1,"icon":"icon-sword-gold","compatibleCharacter":"fighter"},
+{"id":"sword_diamond","name":"Kiếm Kim cương","kind":"sword","tier":4,"price":520,"attackBonus":18,"armorBonus":0,"magicResistBonus":0,"stockPerChapter":1,"icon":"icon-sword-diamond","compatibleCharacter":"fighter"},
+{"id":"staff_bronze","name":"Trượng Đồng","kind":"staff","tier":1,"price":0,"attackBonus":0,"armorBonus":0,"magicResistBonus":0,"stockPerChapter":0,"icon":"icon-staff-bronze","compatibleCharacter":"mage"},
+{"id":"staff_silver","name":"Trượng Bạc","kind":"staff","tier":2,"price":180,"attackBonus":6,"armorBonus":0,"magicResistBonus":0,"stockPerChapter":1,"icon":"icon-staff-silver","compatibleCharacter":"mage"},
+{"id":"staff_gold","name":"Trượng Vàng","kind":"staff","tier":3,"price":340,"attackBonus":12,"armorBonus":0,"magicResistBonus":0,"stockPerChapter":1,"icon":"icon-staff-gold","compatibleCharacter":"mage"},
+{"id":"staff_diamond","name":"Trượng Kim cương","kind":"staff","tier":4,"price":520,"attackBonus":18,"armorBonus":0,"magicResistBonus":0,"stockPerChapter":1,"icon":"icon-staff-diamond","compatibleCharacter":"mage"},
+{"id":"armor_bronze","name":"Giáp Đồng","kind":"armor","tier":1,"price":0,"attackBonus":0,"armorBonus":3,"magicResistBonus":2,"stockPerChapter":0,"icon":"icon-armor-bronze","compatibleCharacter":"any"},
+{"id":"armor_silver","name":"Giáp Bạc","kind":"armor","tier":2,"price":120,"attackBonus":0,"armorBonus":7,"magicResistBonus":4,"stockPerChapter":1,"icon":"icon-armor-silver","compatibleCharacter":"any"},
+{"id":"armor_gold","name":"Giáp Vàng","kind":"armor","tier":3,"price":260,"attackBonus":0,"armorBonus":12,"magicResistBonus":7,"stockPerChapter":1,"icon":"icon-armor-gold","compatibleCharacter":"any"},
+{"id":"armor_diamond","name":"Giáp Kim cương","kind":"armor","tier":4,"price":420,"attackBonus":0,"armorBonus":18,"magicResistBonus":10,"stockPerChapter":1,"icon":"icon-armor-diamond","compatibleCharacter":"any"},
+{"id":"hp_potion","name":"Bình HP","kind":"consumable","tier":0,"price":35,"attackBonus":0,"armorBonus":0,"magicResistBonus":0,"stockPerChapter":4,"icon":"icon-hp-potion","compatibleCharacter":"any"},
+{"id":"mana_potion","name":"Bình MP","kind":"consumable","tier":0,"price":30,"attackBonus":0,"armorBonus":0,"magicResistBonus":0,"stockPerChapter":4,"icon":"icon-mp-potion","compatibleCharacter":"any"}
+]}
