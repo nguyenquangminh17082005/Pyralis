@@ -66,6 +66,8 @@ public final class PyralisGame extends Game {
         navigate(new CharacterSelectScreen(this, message));
     }
 
+    public void showJournal() { navigate(new io.github.pyralis.presentation.JournalScreen(this)); }
+
     public void showClassStats(String characterId) {
         navigate(new ClassStatsScreen(this, characterId));
     }

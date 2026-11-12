@@ -52,6 +52,9 @@ public final class CampaignTransactions {
         synchronized (repository) {
             var loaded = repository.load();
             if (loaded.data() == null) return failure(loaded.messageVi());
+            if (loaded.data().checkpoint == null || !campaign.getCampaignId().equals(loaded.data().checkpoint.campaignId)
+                    || !campaign.getCurrentChapterId().equals(loaded.data().checkpoint.chapterId))
+                return failure("Checkpoint của ký ức đã thay đổi. Hãy tải lại chiến dịch.");
             var profile = loaded.data().profile.deepCopy();
             profile.unlockedStoryIds.addAll(campaign.getProfileSnapshot().unlockedStoryIds);
             var saved = repository.saveCheckpoint(profile, loaded.data().checkpoint);

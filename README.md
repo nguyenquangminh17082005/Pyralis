@@ -57,6 +57,14 @@ The `codex/integration-abcd` branch imports B/C/D source onto A's desktop founda
 - `.\tools\preview-e3.ps1` checks both class shops/upgrades, confirmation, save failure/retry, chapter bank and death rollback using a separate save directory.
 - Combat/AI remains incomplete in B/C. Owner review and balance playtest remain open; native test damage/budget fixtures do not establish difficulty or playable combat.
 
+## E4 story and journal review
+
+`codex/part-e4-story` adds three original Vietnamese memories from the approved SPEC outline, measured static/credits readers, read-only journal replay, unlock-save retry and the final story/victory flow. Journal is now enabled in the main menu. Skip retains unlocks; replay never rewards/banks/saves. Final victory appears only after the atomic bank succeeds.
+
+- [E4 implementation, prose source and validation](docs/e4-story.md): 57 passing tests and isolated native reader/journal/save fixtures.
+- `.\tools\preview-e4.ps1` verifies three memories, actual glyph coverage, pause/focus, manual replay, save failures/retry, final victory, new game and resize.
+- Combat/AI remains pending B/C. E4 UI/transactions are implemented for owner review; native fixture damage does not establish real combat or balance.
+
 ## Project layout
 
 - core: game-independent movement, input frame, Tiled map loading and collision.

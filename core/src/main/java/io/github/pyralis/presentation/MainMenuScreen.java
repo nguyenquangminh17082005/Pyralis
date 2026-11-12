@@ -46,7 +46,7 @@ public final class MainMenuScreen extends UiScreen {
         panel.add(stats).padTop(12f).row();
 
         TextButton journal = new TextButton("Nhật ký", game.skin());
-        journal.setDisabled(true);
+        journal.addListener(action(game::showJournal));
         panel.add(journal).row();
 
         TextButton settings = new TextButton("Thiết lập", game.skin());

@@ -33,3 +33,15 @@ Chi tiết phạm vi đã chạy thật và phần còn chờ tại [e2-presenta
 | D | [Request #4](https://github.com/nguyenquangminh17082005/Pyralis/issues/4#issuecomment-6825752343) | Schema2/migration, death RewardEvent, source shop, nâng/bank/checkpoint atomic |
 
 47 test và native UI/save smoke đã qua; phạm vi fixture, quy tắc migration và E3.8 còn mở ghi tại [e3-economy.md](../e3-economy.md). Request chưa được coi là accept; giữ nguyên các issue và PR nguồn B/C/D.
+
+## E4 — cập nhật ngày 12/11/2026
+
+[PR E4 #11](https://github.com/nguyenquangminh17082005/Pyralis/pull/11) từ `codex/part-e4-story` vào `codex/part-e3-economy` đang mở, chưa merge. Đây là PR nối tiếp E3 #10; cả B/C/D đã được yêu cầu review.
+
+| Phần | Cập nhật đã gửi | Cần review |
+|---|---|---|
+| B | [Request #2](https://github.com/nguyenquangminh17082005/Pyralis/issues/2#issuecomment-6826118574) | Gameplay/input/aim block khi đọc/bỏ qua; nối combat thật |
+| C | [Request #3](https://github.com/nguyenquangminh17082005/Pyralis/issues/3#issuecomment-6826119402) | Boss/story ID mapping và death/state lifecycle |
+| D | [Request #4](https://github.com/nguyenquangminh17082005/Pyralis/issues/4#issuecomment-6826120328) | Unlock-save gate, stale checkpoint guard, source shop/final bank và read-only replay |
+
+57 test và native reader/journal/IO retry đã qua; xem [e4-story.md](../e4-story.md) và [lời văn](../story-content.md). Không coi fixture damage/traversal là nghiệm thu combat thật hoặc owner đã accept. Các request và PR nguồn vẫn giữ nguyên.
