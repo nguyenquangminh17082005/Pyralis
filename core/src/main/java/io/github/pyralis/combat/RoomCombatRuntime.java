@@ -33,6 +33,7 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
     private final Skill skill;
     private final SkillDefinition skillDefinition;
     private final List<Trace> traces = new ArrayList<>();
+    private final CombatVisualState visuals = new CombatVisualState();
     private Consumer<CombatAudioEvent> audio = ignored -> {};
     private final Vector2 lastAim = new Vector2(1, 0);
     private long sequence;
@@ -48,7 +49,11 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
         entities.put(player.getId(), player); enemies.forEach(e -> entities.put(e.getId(), e));
         survival = new PlayerSurvival(player, collision);
         damage = new CombatSystem(random); damage.allowHit(survival::allowHit);
-        damage.onHit(event -> { survival.onHit(event); emit(CombatAudioEvent.Kind.HIT); });
+        damage.onHit(event -> {
+            survival.onHit(event); emit(CombatAudioEvent.Kind.HIT);
+            var target = entities.get(event.getTargetId());
+            visuals.hit(target.getPosition().getX(), target.getPosition().getY(), time);
+        });
         projectiles = new RoomProjectiles(collision, entities, damage);
         basic = new PlayerBasicAttack(player, collision, entities, damage, projectiles);
         boolean melee = player instanceof MeleeEntity;
@@ -71,6 +76,7 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
                 || ranged == (player instanceof MeleeEntity)) return ActionResult.BLOCKED;
         survival.face(CombatGeometry.point(victim).sub(CombatGeometry.point(player)));
         ActionResult result = basic.begin(victim, ranged, time, ++sequence);
+        if (result == ActionResult.SUCCESS) visuals.action("attack", time, ranged ? .24f : .20f);
         if (result == ActionResult.SUCCESS && !ranged) {
             emit(CombatAudioEvent.Kind.SWORD_SWING);
             addTrace(CombatGeometry.point(victim).sub(CombatGeometry.point(player)).angleDeg(),
@@ -119,6 +125,7 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
         }
         player.getVitals().modifyMana(-definition.mana, player.getBaseStats().getMaxMana());
         nextSkillAt = time + definition.cooldown;
+        visuals.action("skill", time, definition.speed > 0 ? .24f : .20f);
         emit(definition.speed > 0 ? CombatAudioEvent.Kind.PRIMORDIAL_FLAME : CombatAudioEvent.Kind.ASH_CLEAVE);
         return ActionResult.SUCCESS;
     }
@@ -127,6 +134,7 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
         if (!Float.isFinite(delta) || !Float.isFinite(simulationTime) || simulationTime < time)
             throw new IllegalArgumentException("Invalid combat clock");
         float previous = time; time = simulationTime;
+        visuals.update(time);
         survival.update(previous, time);
         if (basic.update(time)) emit(CombatAudioEvent.Kind.MAGE_BOLT);
         if (enemiesAI != null) enemiesAI.update(previous,time);
@@ -138,7 +146,7 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
         if (!available()) return ActionResult.BLOCKED;
         ActionResult result = survival.startDash(direction, time);
         if (result == ActionResult.SUCCESS) {
-            basic.cancel(); traces.removeIf(trace -> !trace.skill()); emit(CombatAudioEvent.Kind.DASH);
+            basic.cancel(); visuals.cancelAction(); traces.removeIf(trace -> !trace.skill()); emit(CombatAudioEvent.Kind.DASH);
         }
         return result;
     }
@@ -161,9 +169,10 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
     private boolean available() { return !closed && enabled.getAsBoolean() && !player.getVitals().isDead(); }
     private void emit(CombatAudioEvent.Kind kind) { audio.accept(new CombatAudioEvent(roomId, "action:" + (++sequence), kind)); }
     private void addTrace(float angle, float range, float cone, boolean skill) {
-        traces.add(new Trace(player.getPosition().getX(), player.getPosition().getY(), angle, range, cone, time + .22f, skill));
+        traces.add(new Trace(player.getPosition().getX(), player.getPosition().getY(), angle, range, cone, time + (skill ? .20f : .12f), skill));
     }
     public void setAudioEventListener(Consumer<CombatAudioEvent> listener) { audio = listener; }
+    public CombatVisualState visuals() { return visuals; }
     public Skill skill() { return skill; }
     public float skillRemaining() { return Math.max(0, nextSkillAt - time); }
     public float basicRemaining() { return basic.remaining(time); }
@@ -171,6 +180,6 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
     public List<RoomProjectiles.View> projectiles() { return projectiles.views(); }
     public RoomProjectiles.PoolStats poolStats() { return projectiles.stats(); }
     public List<Trace> traces() { return List.copyOf(traces); }
-    public void stop() { if (enemiesAI != null) enemiesAI.stop(); survival.stop(time); basic.cancel(); projectiles.clear(); damage.clear(); traces.clear(); }
+    public void stop() { if (enemiesAI != null) enemiesAI.stop(); survival.stop(time); basic.cancel(); projectiles.clear(); damage.clear(); traces.clear(); visuals.clear(); }
     @Override public void close() { if (closed) return; stop(); closed = true; if (enemiesAI != null) enemiesAI.close(); projectiles.close(); audio = ignored -> {}; }
 }

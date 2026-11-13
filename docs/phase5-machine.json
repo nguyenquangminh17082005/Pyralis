@@ -1,0 +1,19 @@
+{
+  "cpu": "Intel(R) Core(TM) i7-6820HQ CPU @ 2.70GHz",
+  "gpu": [
+    {
+      "Name": "NVIDIA Quadro M1000M",
+      "DriverVersion": "31.0.15.3818"
+    },
+    {
+      "Name": "Intel(R) HD Graphics 530",
+      "DriverVersion": "30.0.101.1340"
+    }
+  ],
+  "os": {
+    "Caption": "Microsoft Windows 10 Pro",
+    "Version": "10.0.19045",
+    "TotalVisibleMemorySize": 33372544
+  },
+  "fromZip": true
+}

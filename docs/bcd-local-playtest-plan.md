@@ -1,6 +1,6 @@
 # Kế hoạch hoàn thiện B/C/D để chơi thử trên máy
 
-Ngày 13/11/2026. Phase 1–4 đã triển khai/kiểm tra theo yêu cầu; Phase 5 chưa triển khai. Kết quả tại [phase1-combat.md](phase1-combat.md), [phase2-survival.md](phase2-survival.md) [phase3-enemies.md](phase3-enemies.md) và [phase4-campaign.md](phase4-campaign.md).
+Ngày 13/11/2026. Phase 1–4 đã triển khai/kiểm tra. Phase 5 đã triển khai hình/tiếng, kiểm tra tự động và đóng gói; còn chờ chơi thử/nghe bằng người thật và máy thứ hai. Xem [Phase 5](phase5-playtest.md). Kết quả tại [phase1-combat.md](phase1-combat.md), [phase2-survival.md](phase2-survival.md), [phase3-enemies.md](phase3-enemies.md) và [phase4-campaign.md](phase4-campaign.md).
 
 ## Bản làm việc và trạng thái xuất phát
 
@@ -65,7 +65,7 @@ Ngày 13/11/2026. Phase 1–4 đã triển khai/kiểm tra theo yêu cầu; Phas
 
 **Điều kiện qua:** AC10–18, AC20–21, AC26–29 và AC33 được kiểm tra cùng combat; có bản chiến dịch chạy từ menu tới thắng/thua.
 
-## Phase 5 — Hình/tiếng, bản đóng gói và chơi thử trên máy (A/E, phối hợp B/C/D)
+## Phase 5 — Đã triển khai; chờ xác nhận người chơi: hình/tiếng, bản đóng gói và chơi thử trên máy (A/E, phối hợp B/C/D)
 
 **Đầu ra:** ZIP chạy ngoài IDE, có danh sách kết quả và lỗi còn lại để nhóm review.
 
@@ -80,6 +80,6 @@ Ngày 13/11/2026. Phase 1–4 đã triển khai/kiểm tra theo yêu cầu; Phas
 
 ## Cách thực hiện từ tin nhắn tiếp theo
 
-Thứ tự: Phase 1–4 (đã kiểm tra) → 5. Bước tiếp theo là Phase 5 khi người dùng yêu cầu. Mỗi phase có kiểm tra riêng, không chờ cuối mới build. Trước mỗi phase thông báo model phù hợp với chi phí và việc người dùng cần làm. Việc chọn model thực tế do người dùng thực hiện trong ứng dụng; không hứa model nào không mắc lỗi.
+Phase 1–5 đã triển khai và có kiểm tra tự động. Bước tiếp theo là người dùng chơi ZIP theo [checklist](phase5-manual-checklist.md), sau đó sửa lỗi/cân bằng dựa trên phản hồi. Mỗi phase có kiểm tra riêng, không chờ cuối mới build. Trước mỗi phase thông báo model phù hợp với chi phí và việc người dùng cần làm. Việc chọn model thực tế do người dùng thực hiện trong ứng dụng; không hứa model nào không mắc lỗi.
 
 Trong Phase 1–4, người dùng chưa cần thao tác ngoài máy. Phase 5 cần người dùng chơi thử và nghe âm thanh; nếu có máy khác thì chạy thêm bản ZIP. B/C/D review sau khi có bản cụ thể và kết quả kiểm tra; việc họ accept vẫn tách khỏi việc code đã chạy local. Push/PR/merge được báo đúng trạng thái, không tự coi commit local là đã lên GitHub.

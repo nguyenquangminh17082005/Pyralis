@@ -1,4 +1,4 @@
-> Bản sao local `codex/bcd-local-playtest`: Phase 1–4 đã nối combat, tài nguyên, AI và kiểm tra chiến dịch bằng cả hai class. Xem [Phase 4](docs/phase4-campaign.md) và [kế hoạch](docs/bcd-local-playtest-plan.md). Phase 5 còn hoàn thiện hình/tiếng, chơi thử thủ công, đo hiệu năng và đóng gói nghiệm thu.
+> Bản sao local `codex/bcd-local-playtest`: đã triển khai Phase 1–5 và kiểm tra tự động, có ZIP chơi thử. Xem [kết quả Phase 5](docs/phase5-playtest.md), [hướng dẫn chơi thử](docs/phase5-manual-checklist.md) và [kế hoạch](docs/bcd-local-playtest-plan.md). Còn chờ người chơi đánh giá độ khó/âm thanh và chạy máy thứ hai; chưa push/merge nhánh này.
 
 # Pyralis
 
@@ -26,18 +26,19 @@ To create a desktop distribution that runs outside the IDE:
 
 The archive is written to lwjgl3/build/distributions. Extract it and run the pyralis.bat file under bin. The distribution contains the assets folder and requires a JDK/JRE 21 or newer on PATH.
 
-## Controls in the current prototype
+## Controls in the local playtest
 
-- The app opens the main menu. New Game selects Fighter/Mage; Continue restores the chapter checkpoint. Journal/settings and upgrade purchases are pending later E phases.
-- WASD: move. Diagonal movement is normalized.
-- Left mouse button: select an enemy by B's hitbox. Attack/cast execution is pending the B/C combat API.
-- Q: show skill range; Q/right-click cancel. Mage preview uses A's wall raycast.
-- Esc: pause/resume. Losing focus pauses and waits for an explicit resume.
-- E near an active portal: open next-room choices. Shop transactions are pending E3.
+- Main menu: New Game chọn Fighter/Mage; Continue về checkpoint đầu chapter. Có Nhật ký, bảng chỉ số/nâng cấp, thiết lập và credits.
+- WASD di chuyển; click vào địch yêu cầu một đòn. Giữ chuột không tự đánh.
+- Q ngắm skill, click xác nhận; Q/chuột phải/Esc hủy ngắm.
+- Space lướt; 1/2 dùng bình HP/MP khi đang chiến đấu.
+- E gần cổng để đi tiếp hoặc vào shop nếu đã clear hai phòng đầu chapter.
+- Esc pause/resume. Mất focus dừng gameplay và cần bấm tiếp tục.
+- Windows: giải nén ZIP đầy đủ và mở `bin/pyralis-review.bat`; save thử tách khỏi save chơi thường. Cần Java 21 trở lên.
 
 ## E1 integration review
 
-**Historical E1–E5 snapshots below:** current local integration status is recorded in the Phase 1–4 documents above.
+**Historical E1–E5 snapshots below:** current local integration status is recorded in the Phase 1–5 documents above.
 
 The `codex/integration-abcd` branch imports B/C/D source onto A's desktop foundation. The shared model/packages compile together. Combat/AI/progression loops are not fully connected; B/C/D requests remain open.
 

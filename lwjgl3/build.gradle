@@ -32,7 +32,7 @@ distributions {
             from(rootProject.file('tools/distribution/pyralis-review.bat')) { into 'bin' }
             from(rootProject.file('tools/distribution/README-REVIEW.txt'))
             from(rootProject.file('docs')) {
-                include 'e5-audio.md', 'credits.md', 'sound-effects.md', 'phase1-combat.md', 'phase2-survival.md', 'phase3-enemies.md', 'phase4-campaign.md', 'phase4-core-playthrough.csv', 'phase4-native-playthrough.csv', 'bcd-local-playtest-plan.md'
+                include 'e5-audio.md', 'credits.md', 'sound-effects.md', 'phase1-combat.md', 'phase2-survival.md', 'phase3-enemies.md', 'phase4-campaign.md', 'phase4-core-playthrough.csv', 'phase4-native-playthrough.csv', 'phase5-playtest.md', 'phase5-manual-checklist.md', 'phase5-performance.csv', 'phase5-native-playthrough.csv', 'phase5-graphics.txt', 'phase5-machine.json', 'bcd-local-playtest-plan.md', 'screenshots/phase5/*.png'
                 into 'docs'
             }
             from(rootProject.file('assets')) {

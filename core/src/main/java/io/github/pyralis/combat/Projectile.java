@@ -51,6 +51,7 @@ public final class Projectile extends Entity implements Poolable {
     public float getRadius() { return radius; }
     public float getDistanceTraveled() { return distanceTraveled; }
     public float getMaxRange() { return maxRange; }
+    public float directionDegrees() { return com.badlogic.gdx.math.MathUtils.atan2(velocityY, velocityX) * com.badlogic.gdx.math.MathUtils.radiansToDegrees; }
     public float bornAt() { return bornAt; }
     public boolean skill() { return skill; }
     public boolean expired() { return distanceTraveled >= maxRange - .00001f; }

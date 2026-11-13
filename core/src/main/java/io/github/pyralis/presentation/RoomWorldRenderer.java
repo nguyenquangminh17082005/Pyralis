@@ -34,6 +34,7 @@ final class RoomWorldRenderer implements AutoCloseable {
     private final SpriteBatch batch = new SpriteBatch();
     private final ShapeRenderer shapes = new ShapeRenderer();
     private final WorldSpriteBank sprites = new WorldSpriteBank();
+    private final CombatEffectBank effects = new CombatEffectBank();
     private final Matrix4 screenProjection = new Matrix4();
     private final ShaderProgram grayscale = new ShaderProgram(VERTEX, FRAGMENT);
     private FrameBuffer buffer;
@@ -64,6 +65,7 @@ final class RoomWorldRenderer implements AutoCloseable {
             shapes.ellipse(portal.x() - 0.4f, portal.y() - 0.12f, 0.8f, 0.33f, 32);
         }
         for (var projectile : session.combat().projectiles()) {
+            if (projectile.team() == io.github.pyralis.model.Team.PLAYER) continue;
             shapes.setColor(projectile.team() == io.github.pyralis.model.Team.ENEMY
                     ? projectile.type() == io.github.pyralis.combat.DamageType.MAGICAL ? Color.VIOLET : Color.SALMON
                     : projectile.skill() ? Color.ORANGE : Color.CYAN);
@@ -85,10 +87,28 @@ final class RoomWorldRenderer implements AutoCloseable {
             if (state != null && session.room().getState() != io.github.pyralis.progression.RoomState.LOADING)
                 sprites.draw(batch,session.campaign().getCharacterId(),actor,state.animation(),
                         com.badlogic.gdx.math.MathUtils.cosDeg(state.facingDegrees()) < 0,state.animationTime(),state.progress());
-            else sprites.draw(batch,session.campaign().getCharacterId(),actor,
+            else if (actor == session.player() && session.combat().visuals().pose() != null) {
+                var pose = session.combat().visuals().pose();
+                sprites.draw(batch, session.campaign().getCharacterId(), actor, pose.animation(), facingLeft,
+                        pose.age(session.simulationTime()), -1);
+            } else sprites.draw(batch,session.campaign().getCharacterId(),actor,
                     actor == session.player() && walking,actor == session.player() && facingLeft,animationTime);
         }
-        batch.setColor(Color.WHITE); batch.end();
+        batch.setColor(Color.WHITE);
+        float now = session.simulationTime();
+        for (var projectile : session.combat().projectiles()) {
+            if (projectile.team() != io.github.pyralis.model.Team.PLAYER) continue;
+            effects.draw(batch, projectile.skill() ? "primordial-flame" : "mage-bolt", projectile.x(), projectile.y(),
+                    projectile.directionDegrees(), now - projectile.bornAt(), projectile.radius() / (projectile.skill() ? 6f/32f : 3f/32f));
+        }
+        for (var trace : session.combat().traces()) {
+            float duration = trace.skill() ? .20f : .12f;
+            effects.draw(batch, trace.skill() ? "ash-cleave" : "slash-basic", trace.x(), trace.y(), trace.angle(),
+                    duration - (trace.expiresAt() - now), trace.skill() ? trace.range() / (36f/32f) : 1f);
+        }
+        for (var hit : session.combat().visuals().impacts())
+            effects.draw(batch, "hit-flash", hit.x(), hit.y(), 0, now - hit.startedAt(), 1);
+        batch.end();
         shapes.begin(ShapeRenderer.ShapeType.Line);
         if (session.combat().isDashing()) {
             shapes.setColor(Color.CYAN); var box = RoomPlaySession.hitbox(session.player());
@@ -102,10 +122,6 @@ final class RoomWorldRenderer implements AutoCloseable {
         if (Boolean.getBoolean("pyralis.debugHitboxes")) for (CombatEntity actor : actors) {
             var box = RoomPlaySession.hitbox(actor); shapes.setColor(actor == session.player() ? Color.GREEN : Color.CORAL);
             shapes.rect(box.x, box.y, box.width, box.height);
-        }
-        for (var trace : session.combat().traces()) {
-            shapes.setColor(trace.skill() ? Color.ORANGE : Color.GOLD);
-            shapes.arc(trace.x(), trace.y(), trace.range(), trace.angle() - trace.cone() / 2f, trace.cone(), 20);
         }
         if (preview != null) drawPreview(preview, session.combat().skillReady());
         shapes.end();
@@ -147,7 +163,7 @@ final class RoomWorldRenderer implements AutoCloseable {
         bufferedRegion = new TextureRegion(buffer.getColorBufferTexture()); bufferedRegion.flip(false, true);
     }
     @Override public void close() {
-        sprites.close(); shapes.dispose(); batch.dispose(); grayscale.dispose();
+        effects.close(); sprites.close(); shapes.dispose(); batch.dispose(); grayscale.dispose();
         if (buffer != null) buffer.dispose();
     }
 }

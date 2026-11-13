@@ -12,7 +12,7 @@ import java.util.Map;
 
 /** Continuous sweeps choose the first target or wall; pool ownership stays in the room. */
 public final class RoomProjectiles implements AutoCloseable {
-    public record View(long attackId, float x, float y, float radius, Team team, boolean skill, DamageType type) {}
+    public record View(long attackId, float x, float y, float radius, Team team, boolean skill, DamageType type, float directionDegrees, float bornAt) {}
     public record PoolStats(int created, int active, int obtained, int returned) {}
     private int created, obtained, returned;
     private final Pool<Projectile> pool = new Pool<>(16, 128) {
@@ -73,7 +73,7 @@ public final class RoomProjectiles implements AutoCloseable {
     private void release(int index) { pool.free(active.remove(index)); returned++; }
     public List<View> views() {
         return active.stream().map(p -> new View(p.getAttackId(), p.getPosition().getX(), p.getPosition().getY(),
-                p.getRadius(), p.getTeam(), p.skill(), p.getDamageType())).toList();
+                p.getRadius(), p.getTeam(), p.skill(), p.getDamageType(), p.directionDegrees(), p.bornAt())).toList();
     }
     public PoolStats stats() { return new PoolStats(created, active.size(), obtained, returned); }
     public void clear() { for (int i = active.size() - 1; i >= 0; i--) release(i); }
