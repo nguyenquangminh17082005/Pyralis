@@ -7,8 +7,9 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
+import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
 
 /** One ordered damage pass, independent from screens and progression. */
@@ -18,12 +19,17 @@ public final class CombatSystem {
     private final Set<Hit> applied = new HashSet<>();
     private final DoubleSupplier random;
     private BiPredicate<DamageEvent, CombatEntity> hitAllowed = (event, target) -> true;
-    public void allowHit(BiPredicate<DamageEvent, CombatEntity> rule) { hitAllowed = Objects.requireNonNull(rule); }
     private Consumer<DamageEvent> hitListener = ignored -> {};
+    private BiConsumer<DamageEvent, Integer> hitDamageListener = (ignoredEvent, ignoredDamage) -> {};
+
     public CombatSystem() { this(Math::random); }
     public CombatSystem(DoubleSupplier random) { this.random = Objects.requireNonNull(random); }
+
+    public void allowHit(BiPredicate<DamageEvent, CombatEntity> rule) { hitAllowed = Objects.requireNonNull(rule); }
     public void onHit(Consumer<DamageEvent> listener) { hitListener = Objects.requireNonNull(listener); }
+    public void onHitWithDamage(BiConsumer<DamageEvent, Integer> listener) { hitDamageListener = Objects.requireNonNull(listener); }
     public void queueDamage(DamageEvent event) { if (event != null) queue.add(event); }
+
     public void processCombatTick(CombatContext context, Map<Long, CombatEntity> entities) {
         queue.sort(Comparator.comparingDouble(DamageEvent::getTimestamp)
                 .thenComparingLong(DamageEvent::getAttackerId).thenComparingLong(DamageEvent::getTargetId)
@@ -37,12 +43,16 @@ public final class CombatSystem {
                     ? DamageCalculator.calculateFinalDamage(attacker, target, event.getDamageCoefficient(), event.getDamageType(), random.getAsDouble())
                     : DamageCalculator.calculate(event.rawDamage(), event.critRate(), event.critMultiplier(), target, event.getDamageType(), random.getAsDouble());
             if (damage <= 0) continue;
-            target.receiveDamage(new DamageResult(damage)); hitListener.accept(event);
+            target.receiveDamage(new DamageResult(damage));
+            hitListener.accept(event);
+            hitDamageListener.accept(event, damage);
         }
         queue.clear();
     }
+
     public ActionResult executeBasicAttack(CombatEntity actor, CombatEntity target, CombatContext context) {
         return actor == null ? ActionResult.BLOCKED : actor.tryBasicAttack(context, target);
     }
+
     public void clear() { queue.clear(); applied.clear(); }
 }
