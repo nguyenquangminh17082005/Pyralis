@@ -13,6 +13,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
@@ -34,25 +35,47 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
     private final SkillDefinition skillDefinition;
     private final List<Trace> traces = new ArrayList<>();
     private final CombatVisualState visuals = new CombatVisualState();
+    private final List<Consumer<CombatHitEvent>> hitListeners = new ArrayList<>();
     private Consumer<CombatAudioEvent> audio = ignored -> {};
     private final Vector2 lastAim = new Vector2(1, 0);
     private long sequence;
     private float time, nextSkillAt;
     private boolean closed;
+
     public RoomCombatRuntime(CombatEntity player, Collection<? extends CombatEntity> enemies, CollisionWorld collision,
                              String roomId, BooleanSupplier enabled) {
         this(player, enemies, collision, roomId, enabled, Math::random);
     }
+
     public RoomCombatRuntime(CombatEntity player, Collection<? extends CombatEntity> enemies, CollisionWorld collision,
                              String roomId, BooleanSupplier enabled, DoubleSupplier random) {
         this.player = player; this.collision = collision; this.roomId = roomId; this.enabled = enabled;
         entities.put(player.getId(), player); enemies.forEach(e -> entities.put(e.getId(), e));
         survival = new PlayerSurvival(player, collision);
         damage = new CombatSystem(random); damage.allowHit(survival::allowHit);
-        damage.onHit(event -> {
-            survival.onHit(event); emit(CombatAudioEvent.Kind.HIT);
+        damage.onHitWithDamage((event, finalDamage) -> {
+            survival.onHit(event);
+            emit(CombatAudioEvent.Kind.HIT);
             var target = entities.get(event.getTargetId());
-            visuals.hit(target.getPosition().getX(), target.getPosition().getY(), time);
+            if (target == null) return;
+            float x = target.getPosition().getX();
+            float y = target.getPosition().getY();
+            visuals.hit(x, y, time);
+            var hitEvent = new CombatHitEvent(
+                    roomId,
+                    roomId + ":hit:" + (++sequence),
+                    event.getAttackerId(),
+                    target.getId(),
+                    finalDamage,
+                    target.getVitals().getHp(),
+                    target.getBaseStats().getMaxHp(),
+                    x,
+                    y,
+                    event.getTimestamp()
+            );
+            for (var listener : List.copyOf(hitListeners)) {
+                listener.accept(hitEvent);
+            }
         });
         projectiles = new RoomProjectiles(collision, entities, damage);
         basic = new PlayerBasicAttack(player, collision, entities, damage, projectiles);
@@ -60,16 +83,20 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
         skillDefinition = melee ? SkillDefinition.ASH_CLEAVE : SkillDefinition.PRIMORDIAL_FLAME;
         skill = melee ? new ConeSlashSkill(player) : new ProjectileSkill(player);
     }
+
     public void connectEnemies(List<io.github.pyralis.model.EnemyCombatEntity> enemies, io.github.pyralis.world.NavigationMap navigation) {
         if (enemiesAI != null || closed) throw new IllegalStateException("AI already connected/closed");
         enemiesAI = new EnemyCombatRuntime(player,enemies,navigation,collision,entities,damage,projectiles,()->++sequence,this::emit);
     }
+
     public List<EnemyStateView> enemyStates() { return enemiesAI == null ? List.of() : enemiesAI.views(); }
     public CombatContext context() { return new CombatContext(time, this); }
+
     public ActionResult requestBasicAttack(Long targetId) {
         CombatEntity target = targetId == null ? null : entities.get(targetId);
         return player.tryBasicAttack(context(), target);
     }
+
     @Override public ActionResult basic(CombatEntity attacker, Entity target, boolean ranged) {
         if (!canAct() || attacker != player || !(target instanceof CombatEntity victim)
                 || entities.get(victim.getId()) != victim || victim.getTeam() == player.getTeam() || victim.getVitals().isDead()
@@ -84,12 +111,14 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
         }
         return result;
     }
+
     public ActionResult requestSkill(WorldPoint aim) {
         if (aim == null || !Float.isFinite(aim.x()) || !Float.isFinite(aim.y())) return ActionResult.BLOCKED;
         Vector2 direction = new Vector2(aim.x(), aim.y()).sub(CombatGeometry.point(player));
         if (!direction.isZero(.00001f)) { lastAim.set(direction).nor(); if (!isDashing()) survival.face(lastAim); }
         return skill.tryCast(context(), new Position(lastAim.x, lastAim.y));
     }
+
     public SkillPreviewSnapshot preview(WorldPoint aim) {
         if (aim == null || !Float.isFinite(aim.x()) || !Float.isFinite(aim.y())) return null;
         var origin = CombatGeometry.point(player);
@@ -102,6 +131,7 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
                 new WorldPoint(origin.x, origin.y), new WorldPoint(end.x, end.y), lastAim.angleDeg(),
                 skillDefinition.range, skillDefinition.radius, skillDefinition.coneDegrees, wall.isPresent());
     }
+
     @Override public ActionResult skill(CombatEntity caster, Position direction, SkillDefinition definition) {
         if (!canAct() || caster != player || definition != skillDefinition) return ActionResult.BLOCKED;
         Vector2 aim = CombatGeometry.direction(direction);
@@ -129,6 +159,7 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
         emit(definition.speed > 0 ? CombatAudioEvent.Kind.PRIMORDIAL_FLAME : CombatAudioEvent.Kind.ASH_CLEAVE);
         return ActionResult.SUCCESS;
     }
+
     public void update(float delta, float simulationTime) {
         if (!available() || delta <= 0) return;
         if (!Float.isFinite(delta) || !Float.isFinite(simulationTime) || simulationTime < time)
@@ -142,6 +173,7 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
         damage.processCombatTick(context(), entities);
         traces.removeIf(trace -> trace.expiresAt <= time);
     }
+
     public ActionResult requestDash(Vector2 direction) {
         if (!available()) return ActionResult.BLOCKED;
         ActionResult result = survival.startDash(direction, time);
@@ -150,7 +182,20 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
         }
         return result;
     }
+
     public void move(Vector2 direction, float delta) { if (available()) survival.move(direction, time, delta); }
+
+    /** Updates facing from post-clear movement without advancing combat clock or resources. */
+    public void updateFacing(Vector2 direction) {
+        if (closed || player.getVitals().isDead() || direction == null
+                || !Float.isFinite(direction.x) || !Float.isFinite(direction.y)
+                || direction.isZero(.00001f)) {
+            return;
+        }
+        survival.face(direction);
+        lastAim.set(survival.facing());
+    }
+
     public void queueDamage(DamageEvent event) { if (available()) damage.queueDamage(event); }
     public boolean canAct() { return available() && !survival.dashing(time); }
     public boolean isDashing() { return available() && survival.dashing(time); }
@@ -161,17 +206,23 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
     public float potionRemaining() { return survival.potionRemaining(time); }
     public Vector2 facing() { return survival.facing(); }
     public CombatCarryover snapshot() { return survival.snapshot(time, basicRemaining(), skillRemaining()); }
+
     public void restore(CombatCarryover state) {
         if (state == null) return;
         if (time != 0) throw new IllegalStateException("Restore only before simulation");
         survival.restore(state); lastAim.set(survival.facing()); basic.restore(state.attack()); nextSkillAt = state.skill();
     }
+
     private boolean available() { return !closed && enabled.getAsBoolean() && !player.getVitals().isDead(); }
     private void emit(CombatAudioEvent.Kind kind) { audio.accept(new CombatAudioEvent(roomId, "action:" + (++sequence), kind)); }
+
     private void addTrace(float angle, float range, float cone, boolean skill) {
         traces.add(new Trace(player.getPosition().getX(), player.getPosition().getY(), angle, range, cone, time + (skill ? .20f : .12f), skill));
     }
+
     public void setAudioEventListener(Consumer<CombatAudioEvent> listener) { audio = listener; }
+    public void addHitEventListener(Consumer<CombatHitEvent> listener) { hitListeners.add(Objects.requireNonNull(listener)); }
+    public void removeHitEventListener(Consumer<CombatHitEvent> listener) { hitListeners.remove(listener); }
     public CombatVisualState visuals() { return visuals; }
     public Skill skill() { return skill; }
     public float skillRemaining() { return Math.max(0, nextSkillAt - time); }
@@ -180,6 +231,16 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
     public List<RoomProjectiles.View> projectiles() { return projectiles.views(); }
     public RoomProjectiles.PoolStats poolStats() { return projectiles.stats(); }
     public List<Trace> traces() { return List.copyOf(traces); }
+
     public void stop() { if (enemiesAI != null) enemiesAI.stop(); survival.stop(time); basic.cancel(); projectiles.clear(); damage.clear(); traces.clear(); visuals.clear(); }
-    @Override public void close() { if (closed) return; stop(); closed = true; if (enemiesAI != null) enemiesAI.close(); projectiles.close(); audio = ignored -> {}; }
+
+    @Override public void close() {
+        if (closed) return;
+        stop();
+        closed = true;
+        if (enemiesAI != null) enemiesAI.close();
+        projectiles.close();
+        audio = ignored -> {};
+        hitListeners.clear();
+    }
 }
