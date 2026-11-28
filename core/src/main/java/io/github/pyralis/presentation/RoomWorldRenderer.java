@@ -36,6 +36,7 @@ final class RoomWorldRenderer implements AutoCloseable {
     private final WorldSpriteBank sprites = new WorldSpriteBank();
     private final CombatEffectBank effects = new CombatEffectBank();
     private final Matrix4 screenProjection = new Matrix4();
+    private final EnemyHpBarRenderer enemyHpBars = new EnemyHpBarRenderer();
     private final ShaderProgram grayscale = new ShaderProgram(VERTEX, FRAGMENT);
     private FrameBuffer buffer;
     private TextureRegion bufferedRegion;
@@ -124,6 +125,7 @@ final class RoomWorldRenderer implements AutoCloseable {
         }
         if (preview != null) drawPreview(preview, session.combat().skillReady());
         shapes.end();
+        enemyHpBars.render(shapes, session);
         buffer.end();
         Gdx.gl.glViewport(0, 0, width, height);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
@@ -162,7 +164,11 @@ final class RoomWorldRenderer implements AutoCloseable {
         bufferedRegion = new TextureRegion(buffer.getColorBufferTexture()); bufferedRegion.flip(false, true);
     }
     @Override public void close() {
+        enemyHpBars.clear();
         effects.close(); sprites.close(); shapes.dispose(); batch.dispose(); grayscale.dispose();
         if (buffer != null) buffer.dispose();
+    }
+    void onEnemyHit(String roomInstanceId, long enemyId, float simulationTime) {
+        enemyHpBars.onEnemyHit(roomInstanceId, enemyId, simulationTime);
     }
 }

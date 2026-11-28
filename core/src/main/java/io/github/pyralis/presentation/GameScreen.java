@@ -65,6 +65,11 @@ public final class GameScreen implements Screen {
         sound = new io.github.pyralis.audio.RoomAudioBridge(session, game.audio());
         camera.setMapBounds(map.widthTiles(), map.heightTiles()); follow();
         session.combat().setAudioEventListener(this::acceptCombatAudio);
+        session.combat().addHitEventListener(hit -> {
+            if (hit.targetId() != session.player().getId()) {
+                renderer.onEnemyHit(hit.roomInstanceId(), hit.targetId(), hit.timestamp());
+            }
+        });
         hud = new GameplayHud(game, session, this::onEscape, this::toggleAim);
         overlays = new GameplayOverlays(game, hud.stage(), session, flow, this::clearInput,
                 () -> showOverlay(GameplayFlow.Overlay.NONE), this::retry, this::nextRoom, this::openShop);
