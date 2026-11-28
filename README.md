@@ -1,4 +1,6 @@
-> Bản sao local `codex/bcd-local-playtest`: đã triển khai Phase 1–5 và kiểm tra tự động, có ZIP chơi thử. Xem [kết quả Phase 5](docs/phase5-playtest.md), [hướng dẫn chơi thử](docs/phase5-manual-checklist.md) và [kế hoạch](docs/bcd-local-playtest-plan.md). Còn chờ người chơi đánh giá độ khó/âm thanh và chạy máy thứ hai; chưa push/merge nhánh này.
+> Cải tiến phần A Phase 1 trên nhánh `codex/improve-p1-a`: sửa hướng nhân vật sau clear phòng. Xem [nguyên nhân, kết quả kiểm tra và bàn giao B/D/E](docs/improve-p1-a.md). Các ghi chú Phase 1–5 bên dưới là đợt hoàn thiện trước, khác với Phase 1 cải tiến ngày 18/11/2026.
+
+> Nền chơi thử `codex/bcd-local-playtest`: đã triển khai Phase 1–5, có ZIP chơi thử. Xem [kết quả Phase 5](docs/phase5-playtest.md), [hướng dẫn chơi thử](docs/phase5-manual-checklist.md) và [kế hoạch](docs/bcd-local-playtest-plan.md). Trạng thái GitHub ghi trong tài liệu là snapshot tại thời điểm bàn giao tương ứng.
 
 # Pyralis
 

@@ -44,11 +44,10 @@ final class RoomWorldRenderer implements AutoCloseable {
         if (!grayscale.isCompiled()) throw new IllegalStateException(grayscale.getLog());
     }
     void render(TiledRoom map, CameraRig camera, RoomPlaySession session, float gray,
-                boolean walking, float movementX, Long targetId, SkillPreviewSnapshot preview, float animationTime) {
+                boolean walking, float facingX, Long targetId, SkillPreviewSnapshot preview, float animationTime) {
         int width = Gdx.graphics.getBackBufferWidth(), height = Gdx.graphics.getBackBufferHeight();
         if (width <= 0 || height <= 0) return;
         ensureBuffer(width, height);
-        float facingX = session.combat().facing().x;
         if (facingX != 0) facingLeft = facingX < 0;
         buffer.begin();
         Gdx.gl.glClearColor(0.035f, 0.035f, 0.05f, 1f);

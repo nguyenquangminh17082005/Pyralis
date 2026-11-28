@@ -125,8 +125,11 @@ public final class GameScreen implements Screen {
         }
         flow.advancePresentation(delta);
         if (!flow.blocksGameplay() && session.room().getState() != RoomState.LOADING) animationTime += Math.max(0, delta);
+        // Cleared-room walking bypasses combat, whose facing and timers stay frozen.
+        float facingX = session.room().getState() == RoomState.PORTAL_READY
+                ? movement.x : session.combat().facing().x;
         renderer.render(map, camera, session, flow.grayscale(), !movement.isZero()
-                && !flow.blocksGameplay() && session.room().getState() != RoomState.LOADING, movement.x, target, preview, animationTime);
+                && !flow.blocksGameplay() && session.room().getState() != RoomState.LOADING, facingX, target, preview, animationTime);
         hud.update(session, target, aiming); overlays.sync(); hud.render(delta);
     }
     private void syncState() {
