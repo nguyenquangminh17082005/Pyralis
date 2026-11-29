@@ -45,8 +45,11 @@ class Phase2SurvivalTest {
             try(var f=new Fixture(kind,false)) {
                 f.player.getVitals().setInitialHp(30,120);f.player.getVitals().setInitialMana(0,100);f.player.getVitals().setInitialStamina(0,100);
                 for(int i=0;i<hz;i++)f.step(1f/hz);
-                assertEquals(kind.equals("mage")?4:2,f.player.getVitals().getMana(),kind+hz);
+                assertEquals(kind.equals("mage")?3:1,f.player.getVitals().getMana(),kind+hz);
                 assertEquals(20,f.player.getVitals().getStamina(),kind+hz);assertEquals(30,f.player.getVitals().getHp());
+                for(int i=0;i<hz;i++)f.step(1f/hz);
+                assertEquals(kind.equals("mage")?6:3,f.player.getVitals().getMana(),kind+hz);
+                assertEquals(30,f.player.getVitals().getHp());
             }
         }
     }
@@ -172,10 +175,10 @@ class Phase2SurvivalTest {
     }
     @Test void fractionalRegenSurvivesHandoffAndCarryoverRejectsAnotherClass() {
         try(var f=new Fixture("mage",false)) {
-            f.player.getVitals().setInitialMana(50,100);f.step(.125f);var carry=f.combat.snapshot();
+            f.player.getVitals().setInitialMana(50,100);f.step(.2f);var carry=f.combat.snapshot();
             var player=PlayableCharacterFactory.create(campaign("mage"),new WorldPoint(2.5f,5.5f));player.getVitals().setInitialMana(50,100);
             try(var next=new RoomCombatRuntime(player,List.of(),new GridCollisionWorld(24,16,new boolean[24][16]),"new",()->true)) {
-                next.restore(carry);next.update(.125f,.125f);assertEquals(51,player.getVitals().getMana());
+                next.restore(carry);next.update(.2f,.2f);assertEquals(51,player.getVitals().getMana());
             }
             try(var wrong=new Fixture("fighter",false)) {assertThrows(IllegalArgumentException.class,()->wrong.combat.restore(carry));}
         }
@@ -185,15 +188,15 @@ class Phase2SurvivalTest {
             scene.tick(.8f,Vector2.Zero);scene.combat().requestSkill(new WorldPoint(20,10.5f));assertEquals(1,scene.combat().poolStats().active());
             scene.player().receiveDamage(new DamageResult(9999));scene.tick(1,Vector2.X);
             assertEquals(RoomState.FAILED,scene.room().getState());assertEquals(0,scene.combat().poolStats().active());
-            assertEquals(0,scene.simulationTime());assertEquals(80,scene.player().getVitals().getMana());
+            assertEquals(0,scene.simulationTime());assertEquals(76,scene.player().getVitals().getMana());
         }
     }
     @Test void fullManaPotionDiscardsOldFractionBeforeTheNextSkill() {
         try(var scene=room(campaign("mage"),null,null)) {
-            scene.tick(.8f,Vector2.Zero);scene.player().getVitals().setInitialMana(70,100);scene.tick(.125f,Vector2.Zero);
+            scene.tick(.8f,Vector2.Zero);scene.player().getVitals().setInitialMana(70,100);scene.tick(.2f,Vector2.Zero);
             assertTrue(PotionService.use(scene,false));assertEquals(100,scene.player().getVitals().getMana());
-            scene.combat().requestSkill(new WorldPoint(20,10.5f));scene.tick(.125f,Vector2.Zero);
-            assertEquals(80,scene.player().getVitals().getMana());
+            scene.combat().requestSkill(new WorldPoint(20,10.5f));scene.tick(.2f,Vector2.Zero);
+            assertEquals(76,scene.player().getVitals().getMana());
         }
     }
     @Test void newChapterAndContinueUseCheckpointVitalsAndFreshTimers() {

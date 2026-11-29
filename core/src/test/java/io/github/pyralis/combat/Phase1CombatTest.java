@@ -45,8 +45,8 @@ class Phase1CombatTest {
             assertEquals(ActionResult.SUCCESS,runtime.requestBasicAttack(11L));
             assertEquals(ActionResult.ON_COOLDOWN,runtime.requestBasicAttack(11L));
             runtime.update(.099f,.099f); assertEquals(45,mob.getHp());
-            runtime.update(.002f,.101f); assertEquals(27,mob.getHp());
-            runtime.update(2,2.101f); assertEquals(27,mob.getHp());
+            runtime.update(.002f,.101f); assertEquals(29,mob.getHp());
+            runtime.update(2,2.101f); assertEquals(29,mob.getHp());
             assertEquals(0,player.getVitals().getMana()-40);
         }
     }
@@ -88,12 +88,12 @@ class Phase1CombatTest {
         var a=mob(11,3.5f,5.5f); var b=mob(12,3.4f,6); var behind=mob(13,1.5f,5.5f); var hidden=mob(14,4.5f,5.5f);
         try(var runtime=runtime(player,List.of(a,b,behind,hidden),true)) {
             assertEquals(ActionResult.SUCCESS,runtime.requestSkill(new WorldPoint(7,5.5f)));
-            assertEquals(28,player.getVitals().getMana());
-            runtime.update(.016f,.016f); assertEquals(13,a.getHp()); assertEquals(13,b.getHp());
+            assertEquals(26,player.getVitals().getMana());
+            runtime.update(.016f,.016f); assertEquals(16,a.getHp()); assertEquals(16,b.getHp());
             assertEquals(45,behind.getHp()); assertEquals(45,hidden.getHp());
-            runtime.update(.1f,.116f); assertEquals(13,a.getHp());
+            runtime.update(.1f,.116f); assertEquals(16,a.getHp());
             assertEquals(ActionResult.ON_COOLDOWN,runtime.requestSkill(new WorldPoint(7,5.5f)));
-            assertEquals(28,player.getVitals().getMana());
+            assertEquals(26,player.getVitals().getMana());
         }
     }
     @Test void skillFailureAndPreviewNeverConsumeManaAndZeroAimUsesLastDirection() {
@@ -107,7 +107,7 @@ class Phase1CombatTest {
             assertEquals(ActionResult.NOT_ENOUGH_MANA,runtime.requestSkill(new WorldPoint(9,5.5f))); assertEquals(0,runtime.skillRemaining());
             player.getVitals().modifyMana(81,100);
             assertEquals(ActionResult.SUCCESS,runtime.requestSkill(new WorldPoint(2.5f,5.5f)));
-            runtime.update(.1f,.1f); assertTrue(runtime.projectiles().getFirst().x()>2.5f); assertEquals(80,player.getVitals().getMana());
+            runtime.update(.1f,.1f); assertTrue(runtime.projectiles().getFirst().x()>2.5f); assertEquals(76,player.getVitals().getMana());
         }
     }
     @Test void flameHitsOnlyTheFirstEnemyAndSnapshotsMetaAndWeaponAtLaunch() {
@@ -116,7 +116,7 @@ class Phase1CombatTest {
         try(var runtime=runtime(player,List.of(far,near),false)) {
             runtime.requestSkill(new WorldPoint(10,5.5f)); player.getEquipment().equipWeapon(100,0);
             runtime.update(.5f,.5f);
-            assertEquals(9,near.getHp()); assertEquals(45,far.getHp()); assertTrue(runtime.projectiles().isEmpty());
+            assertEquals(14,near.getHp()); assertEquals(45,far.getHp()); assertTrue(runtime.projectiles().isEmpty());
         }
     }
     @Test void continuousSweepAtFifteenFpsStopsAtThinWallBeforeEnemy() {
@@ -125,7 +125,7 @@ class Phase1CombatTest {
             assertEquals(ActionResult.SUCCESS,runtime.requestSkill(new WorldPoint(10,5.5f)));
             runtime.update(1f/15f,1f/15f); runtime.update(1f/15f,2f/15f);
             assertEquals(45,mob.getHp()); assertTrue(runtime.projectiles().isEmpty());
-            assertEquals(80,player.getVitals().getMana());
+            assertEquals(76,player.getVitals().getMana());
         }
     }
     @Test void rangeClipsLargeStepBeforeCheckingTargetsAndPoolCanBeReusedFiftyTimes() {
@@ -157,7 +157,7 @@ class Phase1CombatTest {
         var entities=Map.of(1L,attacker,11L,(CombatEntity)target);
         system.queueDamage(event); system.queueDamage(event); system.processCombatTick(new CombatContext(0),entities);
         system.queueDamage(event); system.processCombatTick(new CombatContext(1),entities);
-        assertEquals(27,target.getHp()); assertEquals(1,rolls.get());
+        assertEquals(29,target.getHp()); assertEquals(1,rolls.get());
     }
     @Test void targetSelectionUsesTheExactRendererOrderAndIgnoresDeadTargets() {
         var back=mob(11,3,5.6f); var front=mob(12,3,5.4f); var tie=mob(10,3,5.4f);
@@ -194,7 +194,7 @@ class Phase1CombatTest {
         var large=EntityFactory.createEnemy(12,"warden",1,5f,5.5f);
         try(var runtime=runtime(player,List.of(small,large),false)) {
             runtime.requestSkill(new WorldPoint(10,5.5f)); runtime.update(.5f,.5f);
-            assertEquals(423,large.getHp()); assertEquals(45,small.getHp());
+            assertEquals(427,large.getHp()); assertEquals(45,small.getHp());
         }
     }
     @Test void previewRetainsLastValidAimAndPooledProjectileResetsEveryCombatField() {

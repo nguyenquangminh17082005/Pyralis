@@ -195,7 +195,7 @@ class Phase3EnemyTest {
             room.player().getBaseStats().setCritRate(0);
             assertEquals(ActionResult.SUCCESS,room.combat().requestSkill(new WorldPoint(6,10.5f)));
             for(int i=0;i<30;i++)room.tick(1f/60f,Vector2.Zero);
-            assertEquals(17,enemyTarget.getHp());
+            assertEquals(21,enemyTarget.getHp());
             while(room.combat().basicRemaining()>0)room.tick(1f/60f,Vector2.Zero);
             room.combat().requestBasicAttack(enemyTarget.getId());for(int i=0;i<40;i++)room.tick(1f/60f,Vector2.Zero);
             room.combat().requestBasicAttack(enemyTarget.getId());for(int i=0;i<40;i++)room.tick(1f/60f,Vector2.Zero);
