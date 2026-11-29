@@ -35,10 +35,16 @@ public final class CampaignPilot {
         var vitals=player.getVitals();var stats=player.getBaseStats();
         if(vitals.getHp()<=stats.getMaxHp()*.65f&&stats.getMaxHp()-vitals.getHp()>=35&&PotionService.use(scene,true))potions++;
         else if(vitals.getMana()<(mage?20:12)&&PotionService.use(scene,false))potions++;
-        boolean dashThreat=states.stream().anyMatch(s->s.telegraph()!=null&&s.telegraph().shape()==EnemyStateView.Shape.LINE
-                &&s.telegraph().radius()>.5f&&s.progress()>=.94f&&position.dst2(s.telegraph().x(),s.telegraph().y())<36);
-        if(dashThreat&&combat.dashRemaining()==0){
-            var tangent=new Vector2(position).sub(targetPos).rotate90(1).nor();
+        var dashThreat=states.stream().filter(s->s.telegraph()!=null&&s.telegraph().shape()==EnemyStateView.Shape.LINE
+                        &&((s.telegraph().radius()>.5f&&s.progress()>=.94f&&position.dst2(s.telegraph().x(),s.telegraph().y())<36)
+                        ||(!mage&&s.telegraph().radius()<=.5f&&s.progress()>=.92f&&position.dst2(s.telegraph().x(),s.telegraph().y())<8f)))
+                .findFirst().orElse(null);
+        if(dashThreat!=null&&combat.dashRemaining()==0){
+            var t=dashThreat.telegraph();
+            var left=new Vector2(position).sub(t.x(),t.y()).rotate90(1).nor();
+            if(left.isZero())left.set(1,0);
+            var tangent=scene.geometry().collision().castSegment(position,new Vector2(position).mulAdd(left,1.2f),.3f).isEmpty()
+                    ?left:new Vector2(left).scl(-1);
             if(combat.requestDash(tangent)==ActionResult.SUCCESS){dashes++;scene.tick(dt,tangent);return;}
         }
         boolean clear=scene.geometry().collision().castSegment(position,targetPos,mage?.18f:0).isEmpty();
@@ -75,6 +81,11 @@ public final class CampaignPilot {
                 if(t.shape()==EnemyStateView.Shape.CIRCLE&&away.len()<t.range()+.12f)score-=30*state.progress();
                 if(t.shape()==EnemyStateView.Shape.CONE&&away.len()<t.range()+.2f
                         &&new Vector2(1,0).setAngleDeg(t.degrees()).dot(new Vector2(away).nor())>(float)Math.cos(Math.toRadians(t.cone()/2+10)))score-=60*state.progress();
+                if(t.shape()==EnemyStateView.Shape.LINE&&t.radius()<=.5f){
+                    var aim=new Vector2(1,0).setAngleDeg(t.degrees());
+                    float along=away.dot(aim),perp=Math.abs(away.x*aim.y-away.y*aim.x),width=t.radius()+.52f;
+                    if(along>0&&along<t.range()+.25f&&perp<width)score-=(width-perp)*75*state.progress();
+                }
             }
             for(var shot:shots){
                 var relative=new Vector2(shot.x(),shot.y()).sub(position);var velocity=velocities.get(shot.attackId());
