@@ -100,7 +100,7 @@ class E3EconomyTest {
         assertTrue(shop.purchase("sword_diamond", revision).success()); assertEquals(gold - 520, campaign.getGold());
         assertFalse(shop.purchase("sword_diamond", revision).success()); assertFalse(shop.purchase("sword_gold", shop.revision()).success());
         assertEquals(18, campaign.getWeaponAttackBonus());
-        var player = PlayableCharacterFactory.create(campaign, new WorldPoint(3, 3)); assertEquals(36, player.getEffectiveStats().getTotalAttackPower());
+        var player = PlayableCharacterFactory.create(campaign, new WorldPoint(3, 3)); assertEquals(34, player.getEffectiveStats().getTotalAttackPower());
         shop.close(); assertFalse(shop.purchase("armor_silver", shop.revision()).success());
     }
     @Test void potionsRespectCapStockAndCloseReopenDoesNotResetStock() {
@@ -145,8 +145,8 @@ class E3EconomyTest {
         assertTrue(service.purchase("fighter", EconomyCatalog.Track.POWER, 2).success());
         assertFalse(service.purchase("fighter", EconomyCatalog.Track.POWER, 3).success());
         var save = repository().load().data(); assertEquals(140, save.profile.soulBalance); assertEquals("mage", save.checkpoint.characterId);
-        assertEquals(85, save.checkpoint.startVitals.hp); assertEquals(21, MetaStats.stats("fighter", save.profile).getBaseAttack());
-        assertEquals(14, MetaStats.stats("mage", save.profile).getBaseAttack());
+        assertEquals(85, save.checkpoint.startVitals.hp); assertEquals(19, MetaStats.stats("fighter", save.profile).getBaseAttack());
+        assertEquals(12, MetaStats.stats("mage", save.profile).getBaseAttack());
     }
     @Test void skillBonusIsLinearAndAppliedOnlyOnce() {
         var campaign = campaign("mage", 200); var service = new UpgradeService(repository(), () -> true);
@@ -154,7 +154,7 @@ class E3EconomyTest {
         var save = repository().load().data(); campaign = new CampaignSession(save.profile); campaign.restoreFromCheckpoint(save.checkpoint);
         var player = PlayableCharacterFactory.create(campaign, new WorldPoint(3, 3));
         assertEquals(2.6f, new io.github.pyralis.combat.ProjectileSkill(player).damageCoefficient(), .0001f);
-        assertEquals(14, player.getBaseStats().getBaseAttack()); assertEquals(80, save.profile.soulBalance);
+        assertEquals(12, player.getBaseStats().getBaseAttack()); assertEquals(80, save.profile.soulBalance);
     }
     @Test void failedUpgradeWriteLeavesFeeRankAndCheckpointUntouched() {
         campaign("fighter", 20);

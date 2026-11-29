@@ -7,6 +7,7 @@ public record CombatHitEvent(
         long attackerId,
         long targetId,
         int finalDamage,
+        boolean crit,
         int currentHp,
         int maxHp,
         float x,
@@ -19,5 +20,20 @@ public record CombatHitEvent(
                 || !Float.isFinite(x) || !Float.isFinite(y) || !Float.isFinite(timestamp)) {
             throw new IllegalArgumentException("Invalid combat hit event");
         }
+    }
+
+    public CombatHitEvent(
+            String roomInstanceId,
+            String hitId,
+            long attackerId,
+            long targetId,
+            int finalDamage,
+            int currentHp,
+            int maxHp,
+            float x,
+            float y,
+            float timestamp
+    ) {
+        this(roomInstanceId, hitId, attackerId, targetId, finalDamage, false, currentHp, maxHp, x, y, timestamp);
     }
 }

@@ -53,7 +53,7 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
         entities.put(player.getId(), player); enemies.forEach(e -> entities.put(e.getId(), e));
         survival = new PlayerSurvival(player, collision);
         damage = new CombatSystem(random); damage.allowHit(survival::allowHit);
-        damage.onHitWithDamage((event, finalDamage) -> {
+        damage.onHitResult((event, result) -> {
             survival.onHit(event);
             emit(CombatAudioEvent.Kind.HIT);
             var target = entities.get(event.getTargetId());
@@ -66,7 +66,8 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
                     roomId + ":hit:" + (++sequence),
                     event.getAttackerId(),
                     target.getId(),
-                    finalDamage,
+                    result.getFinalDamage(),
+                    result.isCrit(),
                     target.getVitals().getHp(),
                     target.getBaseStats().getMaxHp(),
                     x,

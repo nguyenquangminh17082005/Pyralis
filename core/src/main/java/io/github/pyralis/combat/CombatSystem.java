@@ -21,6 +21,7 @@ public final class CombatSystem {
     private BiPredicate<DamageEvent, CombatEntity> hitAllowed = (event, target) -> true;
     private Consumer<DamageEvent> hitListener = ignored -> {};
     private BiConsumer<DamageEvent, Integer> hitDamageListener = (ignoredEvent, ignoredDamage) -> {};
+    private BiConsumer<DamageEvent, DamageResult> hitResultListener = (ignoredEvent, ignoredResult) -> {};
 
     public CombatSystem() { this(Math::random); }
     public CombatSystem(DoubleSupplier random) { this.random = Objects.requireNonNull(random); }
@@ -28,6 +29,7 @@ public final class CombatSystem {
     public void allowHit(BiPredicate<DamageEvent, CombatEntity> rule) { hitAllowed = Objects.requireNonNull(rule); }
     public void onHit(Consumer<DamageEvent> listener) { hitListener = Objects.requireNonNull(listener); }
     public void onHitWithDamage(BiConsumer<DamageEvent, Integer> listener) { hitDamageListener = Objects.requireNonNull(listener); }
+    public void onHitResult(BiConsumer<DamageEvent, DamageResult> listener) { hitResultListener = Objects.requireNonNull(listener); }
     public void queueDamage(DamageEvent event) { if (event != null) queue.add(event); }
 
     public void processCombatTick(CombatContext context, Map<Long, CombatEntity> entities) {
@@ -39,13 +41,14 @@ public final class CombatSystem {
             if (attacker == null || target == null || target.getVitals().isDead() || attacker.getTeam() == target.getTeam()) continue;
             if (event.getAttackId() != 0 && !applied.add(new Hit(event.getAttackId(), target.getId()))) continue;
             if (!hitAllowed.test(event, target)) continue;
-            int damage = Float.isNaN(event.rawDamage())
-                    ? DamageCalculator.calculateFinalDamage(attacker, target, event.getDamageCoefficient(), event.getDamageType(), random.getAsDouble())
-                    : DamageCalculator.calculate(event.rawDamage(), event.critRate(), event.critMultiplier(), target, event.getDamageType(), random.getAsDouble());
-            if (damage <= 0) continue;
-            target.receiveDamage(new DamageResult(damage));
+            DamageResult result = Float.isNaN(event.rawDamage())
+                    ? DamageCalculator.calculateFinalResult(attacker, target, event.getDamageCoefficient(), event.getDamageType(), random.getAsDouble())
+                    : DamageCalculator.calculateResult(event.rawDamage(), event.critRate(), event.critMultiplier(), target, event.getDamageType(), random.getAsDouble());
+            if (result.getFinalDamage() <= 0) continue;
+            target.receiveDamage(result);
             hitListener.accept(event);
-            hitDamageListener.accept(event, damage);
+            hitDamageListener.accept(event, result.getFinalDamage());
+            hitResultListener.accept(event, result);
         }
         queue.clear();
     }
