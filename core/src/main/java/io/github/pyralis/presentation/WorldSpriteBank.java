@@ -37,14 +37,19 @@ final class WorldSpriteBank implements AutoCloseable {
     }
     void draw(SpriteBatch batch, String playerClass, CombatEntity entity, boolean walking,
               boolean facingLeft, float time) {
+        draw(batch,playerClass,entity,walking ? "walk" : "idle",facingLeft,time,-1);
+    }
+    void draw(SpriteBatch batch, String playerClass, CombatEntity entity, String animationName,
+              boolean facingLeft, float time, float progress) {
         String id = entity instanceof EnemyCombatEntity enemy ? enemyAsset(enemy.getDefinitionId()) : playerClass;
         Sheet sheet = sheet(id); JsonValue data = sheet.data();
         int width = data.getInt("frameWidth"), height = data.getInt("frameHeight");
         JsonValue animations = data.get("animations");
-        JsonValue animation = animations.get(walking ? "walk" : "idle");
+        JsonValue animation = animations.get(animationName);
         if (animation == null) animation = animations.get("idle");
         int[] frames = animation.get("frames").asIntArray();
-        int index = (int) (time / animation.getFloat("frameDurationSeconds", 0.14f));
+        int index = progress >= 0 ? Math.min(frames.length-1,(int)(Math.max(0,progress)*frames.length))
+                : (int)(time / animation.getFloat("frameDurationSeconds",.14f));
         int frame = frames[animation.getBoolean("loop", true) ? index % frames.length : Math.min(index, frames.length - 1)];
         JsonValue anchor = data.get("originBottomLeftPixels");
         float originX = anchor.getFloat("x") / 32f, originY = anchor.getFloat("y") / 32f;

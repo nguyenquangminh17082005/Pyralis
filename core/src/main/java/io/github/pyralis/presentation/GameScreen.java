@@ -6,10 +6,6 @@ import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.math.Vector2;
 import io.github.pyralis.PyralisGame;
 import io.github.pyralis.assets.GameAssetDirectory;
-import io.github.pyralis.combat.ConeSlashSkill;
-import io.github.pyralis.combat.LegacySkillPreviewAdapter;
-import io.github.pyralis.combat.ProjectileSkill;
-import io.github.pyralis.combat.Skill;
 import io.github.pyralis.combat.SkillPreviewSnapshot;
 import io.github.pyralis.combat.Targeting;
 import io.github.pyralis.input.GameAction;
@@ -28,7 +24,7 @@ import io.github.pyralis.world.TiledRoomLoader;
 import io.github.pyralis.world.WorldPoint;
 import java.util.List;
 
-/** E2 room view and shared B/C/D state; combat execution awaits B #2. */
+/** Room view: input requests go through the room-owned combat executor. */
 public final class GameScreen implements Screen {
     private final PyralisGame game;
     private final CameraRig camera = new CameraRig();
@@ -42,34 +38,48 @@ public final class GameScreen implements Screen {
     private final GameplayOverlays overlays;
     private final ViewportInputGate inputGate;
     private final InputMultiplexer processor;
-    private final Skill skill;
     private io.github.pyralis.economy.ShopService shopService;
     private ShopView shopView;
     private final BossStoryController stories;
     private final io.github.pyralis.audio.RoomAudioBridge sound;
     private Long target;
     private boolean aiming;
+    private float animationTime;
     private SkillPreviewSnapshot preview;
     private Vector2 movement = new Vector2();
 
     public GameScreen(PyralisGame game, CampaignSession campaign) { this(game, campaign, null); }
     public GameScreen(PyralisGame game, CampaignSession campaign, VitalsDto entryVitals) {
+        this(game, campaign, entryVitals, null);
+    }
+    public GameScreen(PyralisGame game, CampaignSession campaign, VitalsDto entryVitals,
+                      io.github.pyralis.combat.CombatCarryover entryCombat) {
         this.game = game;
         var definition = RoomCatalog.room(campaign.getCurrentRoomId());
         if (!definition.chapterId().equals(campaign.getCurrentChapterId())) throw new IllegalArgumentException("Room/chapter mismatch");
-        map = new TiledRoomLoader(GameAssetDirectory.locate()).load(definition.mapPath());
-        try { session = new RoomPlaySession(campaign, definition, map.geometry(), entryVitals); }
+        map = new TiledRoomLoader(GameAssetDirectory.locate()).load(
+                definition.mapPath(),
+                RoomCatalog.chapterNumber(definition.chapterId()));
+        try { session = new RoomPlaySession(campaign, definition, map.geometry(), entryVitals, entryCombat,
+                new io.github.pyralis.world.CollisionNavigationAdapter(map.collisionWorld(),map.widthTiles(),map.heightTiles())); }
         catch (RuntimeException error) { map.close(); throw error; }
         renderer = new RoomWorldRenderer();
         sound = new io.github.pyralis.audio.RoomAudioBridge(session, game.audio());
         camera.setMapBounds(map.widthTiles(), map.heightTiles()); follow();
-        skill = "mage".equals(campaign.getCharacterId()) ? new ProjectileSkill(session.player()) : new ConeSlashSkill(session.player());
         hud = new GameplayHud(game, session, this::onEscape, this::toggleAim);
+        session.combat().setAudioEventListener(this::acceptCombatAudio);
+        session.combat().addHitEventListener(hit -> {
+            hud.onCombatHit(hit, session.player().getId());
+            if (hit.targetId() != session.player().getId()) {
+                renderer.onEnemyHit(hit.roomInstanceId(), hit.targetId(), hit.timestamp());
+            }
+        });
         overlays = new GameplayOverlays(game, hud.stage(), session, flow, this::clearInput,
                 () -> showOverlay(GameplayFlow.Overlay.NONE), this::retry, this::nextRoom, this::openShop);
         stories = new BossStoryController(game, hud.stage(), session, () -> {
-            clearInput(); session.tick(0, Vector2.Zero);
+            clearInput();
             showOverlay(session.room().getState() == RoomState.VICTORY ? GameplayFlow.Overlay.VICTORY : GameplayFlow.Overlay.NONE);
+            session.tick(0, Vector2.Zero);
         });
         inputGate = new ViewportInputGate(camera.viewport(), flow::blocksGameplay, () -> Gdx.graphics.getHeight(), hud::blocksPointer);
         processor = new InputMultiplexer(hud.stage(), inputGate, input);
@@ -79,29 +89,39 @@ public final class GameScreen implements Screen {
         syncState();
         var frame = input.captureFrame();
         if (!flow.blocksGameplay()) {
+            movement = frame.movementDirection();
             if (frame.actions().contains(GameAction.TOGGLE_SKILL_AIM)) toggleAim();
+            if (frame.actions().contains(GameAction.DASH)) {
+                var result = session.combat().requestDash(movement); hud.reportAction(result);
+                if (result == io.github.pyralis.combat.ActionResult.SUCCESS) { aiming = false; preview = null; }
+            }
             if (!frame.secondaryPresses().isEmpty()) { aiming = false; preview = null; }
             if (frame.actions().contains(GameAction.USE_HEALTH_POTION)) usePotion(true);
             if (frame.actions().contains(GameAction.USE_MANA_POTION)) usePotion(false);
-            movement = frame.movementDirection();
             clock.advance(delta, false, () -> { session.tick(FixedStepClock.STEP, movement); syncState(); });
             follow();
             for (PointerPress click : frame.primaryPresses()) {
                 if (!inputGate.contains(click.screenX(), click.screenY()) || flow.blocksGameplay()) continue;
                 WorldPoint point = camera.screenToWorld(click);
-                if (!aiming && session.room().getState() == RoomState.ACTIVE) {
+                if (session.room().getState() != RoomState.ACTIVE) continue;
+                if (aiming) {
+                    var result = session.combat().requestSkill(point);
+                    hud.reportAction(result);
+                    if (result == io.github.pyralis.combat.ActionResult.SUCCESS) { aiming = false; preview = null; }
+                } else {
                     List<CombatEntity> enemies = session.enemies().stream().filter(entity -> entity.isAlive()).map(entity -> (CombatEntity) entity).toList();
                     var selected = Targeting.getTargetAtPosition(new Position(point.x(), point.y()), enemies);
                     target = selected == null ? null : selected.getId();
+                    if (target != null) hud.reportAction(session.combat().requestBasicAttack(target));
                 }
             }
             if (frame.actions().contains(GameAction.INTERACT) && session.portals().canInteract(
                     session.player().getPosition().getX(), session.player().getPosition().getY())) showOverlay(GameplayFlow.Overlay.PORTAL);
         } else { clock.advance(delta, true, () -> {}); movement.setZero(); }
         if (aiming && !flow.blocksGameplay() && inputGate.contains(Gdx.input.getX(), Gdx.input.getY())) {
-            preview = LegacySkillPreviewAdapter.read(skill, session.player(), camera.screenToWorld(
-                    new PointerPress(Gdx.input.getX(), Gdx.input.getY())), session.simulationTime(), map.collisionWorld());
+            preview = session.combat().preview(camera.screenToWorld(new PointerPress(Gdx.input.getX(), Gdx.input.getY())));
         } else preview = null;
+        if (target != null && session.enemies().stream().noneMatch(e -> e.getId() == target && e.isAlive())) target = null;
         sound.update();
         for (var reward : session.room().drainRewardEvents()) {
             sound.reward(reward);
@@ -112,9 +132,15 @@ public final class GameScreen implements Screen {
             if (reward.souls() > 0) acceptRewardVisual(new RewardVisualEvent(reward.id() + ":soul", RewardVisualEvent.Currency.SOUL, reward.souls(), origin));
         }
         flow.advancePresentation(delta);
+        if (!flow.blocksGameplay() && session.room().getState() != RoomState.LOADING) animationTime += Math.max(0, delta);
+        // Cleared-room walking bypasses combat, whose facing and timers stay frozen.
+        float facingX = session.room().getState() == RoomState.PORTAL_READY
+                ? movement.x : session.combat().facing().x;
         renderer.render(map, camera, session, flow.grayscale(), !movement.isZero()
-                && !flow.blocksGameplay() && session.room().getState() != RoomState.LOADING, movement.x, target, preview);
+                && !flow.blocksGameplay() && session.room().getState() != RoomState.LOADING, facingX, target, preview, animationTime);
+        if (flow.blocksGameplay()) hud.renderDamageNumbers(camera, session, delta, true);
         hud.update(session, target, aiming); overlays.sync(); hud.render(delta);
+        if (!flow.blocksGameplay()) hud.renderDamageNumbers(camera, session, delta, false);
     }
     private void syncState() {
         if (session.player().getVitals().isDead()) {
@@ -129,14 +155,15 @@ public final class GameScreen implements Screen {
     private void follow() { camera.follow(new WorldPoint(session.player().getPosition().getX(), session.player().getPosition().getY())); }
     private void onEscape() {
         if (overlays.settingsOpen()) return;
+        if (flow.overlay() == GameplayFlow.Overlay.SHOP && shopView != null) { shopView.escape(); return; }
         if (aiming) { aiming = false; preview = null; return; }
         if (flow.overlay() == GameplayFlow.Overlay.NONE) showOverlay(GameplayFlow.Overlay.PAUSE);
         else if (flow.overlay() == GameplayFlow.Overlay.PAUSE || flow.overlay() == GameplayFlow.Overlay.PORTAL) showOverlay(GameplayFlow.Overlay.NONE);
     }
-    private void toggleAim() { if (!flow.blocksGameplay() && session.room().getState() == RoomState.ACTIVE) aiming = !aiming; }
+    private void toggleAim() { if (!flow.blocksGameplay() && session.combat().canAct()) aiming = !aiming; }
     private void showOverlay(GameplayFlow.Overlay next) {
         if (flow.overlay() == next) return;
-        flow.show(next); clearInput(); game.audio().setCombatBlocked(flow.blocksGameplay());
+        flow.show(next); session.setGameplayBlocked(flow.blocksGameplay()); clearInput(); game.audio().setCombatBlocked(flow.blocksGameplay());
         if (next == GameplayFlow.Overlay.FAILURE || next == GameplayFlow.Overlay.VICTORY) sound.outcome(next == GameplayFlow.Overlay.VICTORY);
     }
     private void clearInput() { input.clear(); clock.clear(); aiming = false; preview = null; target = null; movement.setZero(); }
@@ -174,7 +201,8 @@ public final class GameScreen implements Screen {
         if (!result.success()) { game.audio().ui("ui-denied"); errorDialog(result.messageVi()); return; }
         if (shopView != null) shopView.hide();
         session.portals().releaseActivePortal();
-        clearInput(); game.openRoom(session.campaign(), context.isCrossChapter() ? null : session.currentVitals());
+        var carryover = context.isCrossChapter() ? null : session.combat().snapshot();
+        clearInput(); game.openRoom(session.campaign(), context.isCrossChapter() ? null : session.currentVitals(), carryover);
     }
     private void errorDialog(String message) {
         overlays.refresh(); overlays.sync();
@@ -195,5 +223,5 @@ public final class GameScreen implements Screen {
     @Override public void pause() { stories.pause(); if (!flow.blocksGameplay()) showOverlay(GameplayFlow.Overlay.PAUSE); clearInput(); }
     @Override public void resume() { clearInput(); }
     @Override public void hide() { game.audio().setCombatBlocked(true); clearInput(); if (Gdx.input.getInputProcessor() == processor) Gdx.input.setInputProcessor(null); }
-    @Override public void dispose() { stories.close(); hud.close(); renderer.close(); session.close(); map.close(); }
+    @Override public void dispose() { if (shopView != null) shopView.hide(); stories.close(); hud.close(); renderer.close(); session.close(); map.close(); }
 }

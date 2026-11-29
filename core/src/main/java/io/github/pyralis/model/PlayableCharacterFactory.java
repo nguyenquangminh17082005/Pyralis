@@ -15,11 +15,11 @@ public final class PlayableCharacterFactory {
     public static Stats baseStats(String characterId) {
         return switch (normalize(characterId)) {
             case "fighter" -> new Stats(
-                    120, 40, 100, 18, true, 3.5f, 1.6f, 1.4f,
-                    15, 5, 0.10f, 1.5f, 2, 20);
+                    120, 40, 100, 16, true, 3.25f, 1.6f, 1.4f,
+                    15, 5, 0.10f, 1.5f, 1.5f, 20);
             case "mage" -> new Stats(
-                    85, 100, 80, 14, false, 3.5f, 1.8f, 7f,
-                    5, 15, 0.10f, 1.5f, 4, 20);
+                    85, 100, 80, 12, false, 3.25f, 1.8f, 7f,
+                    5, 15, 0.10f, 1.5f, 3f, 20);
             default -> throw new IllegalArgumentException("Unknown character class: " + characterId);
         };
     }
@@ -84,8 +84,8 @@ public final class PlayableCharacterFactory {
 
     public static String skillDescription(String characterId) {
         return switch (normalize(characterId)) {
-            case "fighter" -> "Quạt 90° trong bán kính 2,2 tile; sát thương 1,8× power vật lý. 12 mana · hồi 5 giây.";
-            case "mage" -> "Đạn thẳng dừng ở kẻ địch đầu tiên hoặc tường; tầm 9 tile; sát thương 2× power phép. 20 mana · hồi 4 giây.";
+            case "fighter" -> "Quạt 90° trong bán kính 2,2 tile; sát thương 1,8× power vật lý. 14 mana · hồi 5 giây.";
+            case "mage" -> "Đạn thẳng dừng ở kẻ địch đầu tiên hoặc tường; tầm 9 tile; sát thương 2× power phép. 24 mana · hồi 4 giây.";
             default -> throw new IllegalArgumentException("Unknown character class: " + characterId);
         };
     }

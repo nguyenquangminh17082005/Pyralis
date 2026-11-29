@@ -16,7 +16,6 @@ import io.github.pyralis.model.CombatEntity;
 import io.github.pyralis.progression.RoomPlaySession;
 import io.github.pyralis.world.TiledRoom;
 import java.util.ArrayList;
-import java.util.Comparator;
 
 /** Renders the entire world to a buffer; grayscale never touches the UI Stage. */
 final class RoomWorldRenderer implements AutoCloseable {
@@ -35,7 +34,9 @@ final class RoomWorldRenderer implements AutoCloseable {
     private final SpriteBatch batch = new SpriteBatch();
     private final ShapeRenderer shapes = new ShapeRenderer();
     private final WorldSpriteBank sprites = new WorldSpriteBank();
+    private final CombatEffectBank effects = new CombatEffectBank();
     private final Matrix4 screenProjection = new Matrix4();
+    private final EnemyHpBarRenderer enemyHpBars = new EnemyHpBarRenderer();
     private final ShaderProgram grayscale = new ShaderProgram(VERTEX, FRAGMENT);
     private FrameBuffer buffer;
     private TextureRegion bufferedRegion;
@@ -44,11 +45,11 @@ final class RoomWorldRenderer implements AutoCloseable {
         if (!grayscale.isCompiled()) throw new IllegalStateException(grayscale.getLog());
     }
     void render(TiledRoom map, CameraRig camera, RoomPlaySession session, float gray,
-                boolean walking, float movementX, Long targetId, SkillPreviewSnapshot preview) {
+                boolean walking, float facingX, Long targetId, SkillPreviewSnapshot preview, float animationTime) {
         int width = Gdx.graphics.getBackBufferWidth(), height = Gdx.graphics.getBackBufferHeight();
         if (width <= 0 || height <= 0) return;
         ensureBuffer(width, height);
-        if (movementX != 0) facingLeft = movementX < 0;
+        if (facingX != 0) facingLeft = facingX < 0;
         buffer.begin();
         Gdx.gl.glClearColor(0.035f, 0.035f, 0.05f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
@@ -63,18 +64,58 @@ final class RoomWorldRenderer implements AutoCloseable {
             shapes.setColor(0.75f, 0.55f, 1f, 0.7f);
             shapes.ellipse(portal.x() - 0.4f, portal.y() - 0.12f, 0.8f, 0.33f, 32);
         }
+        for (var projectile : session.combat().projectiles()) {
+            if (projectile.team() == io.github.pyralis.model.Team.PLAYER) continue;
+            shapes.setColor(projectile.team() == io.github.pyralis.model.Team.ENEMY
+                    ? projectile.type() == io.github.pyralis.combat.DamageType.MAGICAL ? Color.VIOLET : Color.SALMON
+                    : projectile.skill() ? Color.ORANGE : Color.CYAN);
+            shapes.circle(projectile.x(), projectile.y(), projectile.radius(), 10);
+        }
         shapes.end();
         batch.setProjectionMatrix(camera.camera().combined); batch.begin();
         ArrayList<CombatEntity> actors = new ArrayList<>();
         actors.add(session.player());
         session.enemies().stream().filter(entity -> entity.isAlive()).forEach(actors::add);
-        actors.sort(Comparator.comparingDouble((CombatEntity entity) -> entity.getPosition().getY()).reversed());
+        actors.sort(io.github.pyralis.combat.Targeting.DRAW_ORDER);
+        var enemyStates = session.combat().enemyStates().stream().collect(java.util.stream.Collectors.toMap(
+                io.github.pyralis.combat.EnemyStateView::entityId, view -> view));
         for (CombatEntity actor : actors) {
-            sprites.draw(batch, session.campaign().getCharacterId(), actor,
-                    actor == session.player() && walking, actor == session.player() && facingLeft, session.simulationTime());
+            boolean blinking = actor == session.player() && session.combat().isInvulnerable()
+                    && ((int)(session.simulationTime() * 16f) % 2 == 0);
+            batch.setColor(1, 1, 1, blinking ? .4f : 1f);
+            var state = enemyStates.get(actor.getId());
+            if (state != null && session.room().getState() != io.github.pyralis.progression.RoomState.LOADING)
+                sprites.draw(batch,session.campaign().getCharacterId(),actor,state.animation(),
+                        com.badlogic.gdx.math.MathUtils.cosDeg(state.facingDegrees()) < 0,state.animationTime(),state.progress());
+            else if (actor == session.player() && session.combat().visuals().pose() != null) {
+                var pose = session.combat().visuals().pose();
+                sprites.draw(batch, session.campaign().getCharacterId(), actor, pose.animation(), facingLeft,
+                        pose.age(session.simulationTime()), -1);
+            } else sprites.draw(batch,session.campaign().getCharacterId(),actor,
+                    actor == session.player() && walking,actor == session.player() && facingLeft,animationTime);
         }
+        batch.setColor(Color.WHITE);
+        float now = session.simulationTime();
+        for (var projectile : session.combat().projectiles()) {
+            if (projectile.team() != io.github.pyralis.model.Team.PLAYER) continue;
+            effects.draw(batch, projectile.skill() ? "primordial-flame" : "mage-bolt", projectile.x(), projectile.y(),
+                    projectile.directionDegrees(), now - projectile.bornAt(), projectile.radius() / (projectile.skill() ? 6f/32f : 3f/32f));
+        }
+        for (var trace : session.combat().traces()) {
+            float duration = trace.skill() ? .20f : .12f;
+            effects.draw(batch, trace.skill() ? "ash-cleave" : "slash-basic", trace.x(), trace.y(), trace.angle(),
+                    duration - (trace.expiresAt() - now), trace.skill() ? trace.range() / (36f/32f) : 1f);
+        }
+        for (var hit : session.combat().visuals().impacts())
+            effects.draw(batch, "hit-flash", hit.x(), hit.y(), 0, now - hit.startedAt(), 1);
         batch.end();
         shapes.begin(ShapeRenderer.ShapeType.Line);
+        if (session.combat().isDashing()) {
+            shapes.setColor(Color.CYAN); var box = RoomPlaySession.hitbox(session.player());
+            shapes.rect(box.x, box.y, box.width, box.height);
+        }
+        if (session.room().getState() == io.github.pyralis.progression.RoomState.ACTIVE)
+            for (var state : enemyStates.values()) EnemyTelegraphRenderer.draw(shapes,state,map.collisionWorld());
         if (targetId != null) session.enemies().stream().filter(entity -> entity.getId() == targetId && entity.isAlive()).findFirst().ifPresent(entity -> {
             shapes.setColor(Color.GOLD); shapes.circle(entity.getPosition().getX(), entity.getPosition().getY(), entity.getHitboxSize() * 0.7f, 24);
         });
@@ -82,8 +123,9 @@ final class RoomWorldRenderer implements AutoCloseable {
             var box = RoomPlaySession.hitbox(actor); shapes.setColor(actor == session.player() ? Color.GREEN : Color.CORAL);
             shapes.rect(box.x, box.y, box.width, box.height);
         }
-        if (preview != null) drawPreview(preview);
+        if (preview != null) drawPreview(preview, session.combat().skillReady());
         shapes.end();
+        enemyHpBars.render(shapes, session);
         buffer.end();
         Gdx.gl.glViewport(0, 0, width, height);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
@@ -93,8 +135,8 @@ final class RoomWorldRenderer implements AutoCloseable {
         batch.draw(bufferedRegion, 0, 0, width, height);
         batch.end(); batch.setShader(null);
     }
-    private void drawPreview(SkillPreviewSnapshot preview) {
-        shapes.setColor(preview.blocked() ? Color.SALMON : Color.CYAN);
+    private void drawPreview(SkillPreviewSnapshot preview, boolean ready) {
+        shapes.setColor(!ready ? Color.GRAY : preview.blocked() ? Color.SALMON : Color.CYAN);
         var origin = preview.origin();
         if (preview.shape() == SkillPreviewSnapshot.Shape.LINE) {
             shapes.line(origin.x(), origin.y(), preview.end().x(), preview.end().y());
@@ -122,7 +164,11 @@ final class RoomWorldRenderer implements AutoCloseable {
         bufferedRegion = new TextureRegion(buffer.getColorBufferTexture()); bufferedRegion.flip(false, true);
     }
     @Override public void close() {
-        sprites.close(); shapes.dispose(); batch.dispose(); grayscale.dispose();
+        enemyHpBars.clear();
+        effects.close(); sprites.close(); shapes.dispose(); batch.dispose(); grayscale.dispose();
         if (buffer != null) buffer.dispose();
+    }
+    void onEnemyHit(String roomInstanceId, long enemyId, float simulationTime) {
+        enemyHpBars.onEnemyHit(roomInstanceId, enemyId, simulationTime);
     }
 }

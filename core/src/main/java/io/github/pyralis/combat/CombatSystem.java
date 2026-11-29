@@ -1,72 +1,61 @@
 package io.github.pyralis.combat;
 
 import io.github.pyralis.model.CombatEntity;
-import io.github.pyralis.combat.DamageResult;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.List;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
+import java.util.function.Consumer;
+import java.util.function.DoubleSupplier;
 
-public class CombatSystem {
+/** One ordered damage pass, independent from screens and progression. */
+public final class CombatSystem {
+    private record Hit(long attack, long target) {}
+    private final ArrayList<DamageEvent> queue = new ArrayList<>();
+    private final Set<Hit> applied = new HashSet<>();
+    private final DoubleSupplier random;
+    private BiPredicate<DamageEvent, CombatEntity> hitAllowed = (event, target) -> true;
+    private Consumer<DamageEvent> hitListener = ignored -> {};
+    private BiConsumer<DamageEvent, Integer> hitDamageListener = (ignoredEvent, ignoredDamage) -> {};
+    private BiConsumer<DamageEvent, DamageResult> hitResultListener = (ignoredEvent, ignoredResult) -> {};
 
-    // hang doi chua cac su kien sat thuong xay ra trong 1 frame
-    private List<DamageEvent> damageQueue;
+    public CombatSystem() { this(Math::random); }
+    public CombatSystem(DoubleSupplier random) { this.random = Objects.requireNonNull(random); }
 
-    public CombatSystem() {
-        this.damageQueue = new ArrayList<>();
+    public void allowHit(BiPredicate<DamageEvent, CombatEntity> rule) { hitAllowed = Objects.requireNonNull(rule); }
+    public void onHit(Consumer<DamageEvent> listener) { hitListener = Objects.requireNonNull(listener); }
+    public void onHitWithDamage(BiConsumer<DamageEvent, Integer> listener) { hitDamageListener = Objects.requireNonNull(listener); }
+    public void onHitResult(BiConsumer<DamageEvent, DamageResult> listener) { hitResultListener = Objects.requireNonNull(listener); }
+    public void queueDamage(DamageEvent event) { if (event != null) queue.add(event); }
+
+    public void processCombatTick(CombatContext context, Map<Long, CombatEntity> entities) {
+        queue.sort(Comparator.comparingDouble(DamageEvent::getTimestamp)
+                .thenComparingLong(DamageEvent::getAttackerId).thenComparingLong(DamageEvent::getTargetId)
+                .thenComparingLong(DamageEvent::getAttackId));
+        for (DamageEvent event : queue) {
+            CombatEntity attacker = entities.get(event.getAttackerId()), target = entities.get(event.getTargetId());
+            if (attacker == null || target == null || target.getVitals().isDead() || attacker.getTeam() == target.getTeam()) continue;
+            if (event.getAttackId() != 0 && !applied.add(new Hit(event.getAttackId(), target.getId()))) continue;
+            if (!hitAllowed.test(event, target)) continue;
+            DamageResult result = Float.isNaN(event.rawDamage())
+                    ? DamageCalculator.calculateFinalResult(attacker, target, event.getDamageCoefficient(), event.getDamageType(), random.getAsDouble())
+                    : DamageCalculator.calculateResult(event.rawDamage(), event.critRate(), event.critMultiplier(), target, event.getDamageType(), random.getAsDouble());
+            if (result.getFinalDamage() <= 0) continue;
+            target.receiveDamage(result);
+            hitListener.accept(event);
+            hitDamageListener.accept(event, result.getFinalDamage());
+            hitResultListener.accept(event, result);
+        }
+        queue.clear();
     }
 
-    // cac chieu thuc hoac vien dan khi trung dich se goi ham nay de xep hang sat thuong
-    public void queueDamage(DamageEvent event) {
-        if (event != null) {
-            damageQueue.add(event);
-        }
+    public ActionResult executeBasicAttack(CombatEntity actor, CombatEntity target, CombatContext context) {
+        return actor == null ? ActionResult.BLOCKED : actor.tryBasicAttack(context, target);
     }
 
-    // ham nay duoc goi moi tick (frame) trong game loop de xu ly toan bo sat thuong
-    // map activeEntities do he thong RoomSession cung cap (chua toan bo nguoi choi va quai)
-    public void processCombatTick(CombatContext context, Map<Long, CombatEntity> activeEntities) {
-        if (damageQueue.isEmpty()) {
-            return;
-        }
-
-        // 1. sap xep cac su kien theo thoi gian (timestamp) de uu tien don nao cham truoc
-        damageQueue.sort(Comparator.comparingDouble(DamageEvent::getTimestamp));
-
-        // 2. duyet qua tung su kien va ap dung sat thuong
-        for (DamageEvent event : damageQueue) {
-            CombatEntity attacker = activeEntities.get(event.getAttackerId());
-            CombatEntity target = activeEntities.get(event.getTargetId());
-
-            // kiem tra tinh hop le: ca hai phai ton tai va nan nhan chua chet
-            if (attacker != null && target != null && !target.getVitals().isDead()) {
-
-                // khong co friendly fire (dong doi khong danh nhau)
-                if (attacker.getTeam() != target.getTeam()) {
-
-                    // goi DamageCalculator tinh toan sat thuong cuoi cung (tru giap/khang phep, chi mang)
-                    int finalDamage = DamageCalculator.calculateFinalDamage(
-                        attacker,
-                        target,
-                        event.getDamageCoefficient(),
-                        event.getDamageType()
-                    );
-
-                    // ap dung sat thuong vao nan nhan
-                    target.receiveDamage(new DamageResult(finalDamage));
-                }
-            }
-        }
-
-        // 3. xu ly xong thi xoa sach hang doi de chuan bi cho frame tiep theo
-        damageQueue.clear();
-    }
-
-    // ham ho tro de UI hoac Controller goi khi nguoi choi bam chuot danh thuong
-    public ActionResult executeBasicAttack(CombatEntity attacker, CombatEntity target, CombatContext context) {
-        if (attacker == null) {
-            return ActionResult.OUT_OF_RANGE;
-        }
-        return attacker.tryBasicAttack(context, target);
-    }
+    public void clear() { queue.clear(); applied.clear(); }
 }

@@ -14,7 +14,7 @@ Hình ảnh
 Đấu sĩ/pháp sư gốc: người dùng tạo bằng Meta AI, cung cấp cho nhóm.
 Quái, boss, hiệu ứng và UI/icon: tạo với image_gen trong Codex theo thiết kế nhóm; nguồn/prompt trong art/source.
 Chuẩn hóa spritesheet/atlas và font tiêu đề Pyralis Ember: công cụ Java gốc trong tools.
-Tile phòng và icon Mảnh Hồn: thiết kế bằng Java pixel primitives; ảnh layout chỉ dùng tham khảo, không làm texture.
+Tile phòng, tile trang trí 3 chương (decorations.png) và icon Mảnh Hồn: thiết kế bằng Java pixel primitives (tools/BuildRoomDecorations.java); ảnh layout chỉ dùng tham khảo, không làm texture.
 
 Font
 Noto Sans — Noto Project, SIL Open Font License 1.1.

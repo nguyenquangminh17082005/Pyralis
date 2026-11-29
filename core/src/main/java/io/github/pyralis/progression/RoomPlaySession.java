@@ -25,14 +25,34 @@ public final class RoomPlaySession implements AutoCloseable {
     private final List<EnemyCombatEntity> enemiesView = java.util.Collections.unmodifiableList(enemies);
     private final PortalService portals = new PortalService();
     private final PlayerMovement movement;
+    private final io.github.pyralis.combat.RoomCombatRuntime combat;
     private float simulationTime;
+    private boolean gameplayBlocked;
 
     public RoomPlaySession(CampaignSession campaign, RoomDefinition definition,
                            RoomGeometry geometry, VitalsDto entryVitals) {
+        this(campaign, definition, geometry, entryVitals, null);
+    }
+    public RoomPlaySession(CampaignSession campaign, RoomDefinition definition, RoomGeometry geometry,
+                           VitalsDto entryVitals, io.github.pyralis.combat.CombatCarryover entryCombat) {
+        this(campaign,definition,geometry,entryVitals,entryCombat,null);
+    }
+    /** Navigation is injected by the desktop scene; omitted only in isolated B/D tests. */
+    public RoomPlaySession(CampaignSession campaign, RoomDefinition definition, RoomGeometry geometry,
+                           VitalsDto entryVitals, io.github.pyralis.combat.CombatCarryover entryCombat,
+                           io.github.pyralis.world.NavigationMap navigation) {
+        this(campaign,definition,geometry,entryVitals,entryCombat,navigation,Math::random);
+    }
+    /** The composition root can supply a seeded roll stream for reproducible integration checks. */
+    public RoomPlaySession(CampaignSession campaign, RoomDefinition definition, RoomGeometry geometry,
+                           VitalsDto entryVitals, io.github.pyralis.combat.CombatCarryover entryCombat,
+                           io.github.pyralis.world.NavigationMap navigation, java.util.function.DoubleSupplier random) {
+        if (entryCombat != null && entryVitals == null) throw new IllegalArgumentException("Carryover requires current vitals");
         this.campaign = campaign;
         this.definition = definition;
         this.geometry = geometry;
-        room = new RoomSession(definition);
+        room = new RoomSession(definition,campaign.getCampaignId());
+        if (!room.matchesCampaign(campaign)) throw new IllegalArgumentException("Room/campaign mismatch");
         movement = new PlayerMovement(geometry.collision());
         player = PlayableCharacterFactory.create(campaign, geometry.playerSpawn());
         if (entryVitals != null) {
@@ -51,25 +71,39 @@ public final class RoomPlaySession implements AutoCloseable {
             enemies.add(enemy);
         }
         room.completeSpawn(enemies.stream().map(EnemyCombatEntity::getId).toList());
+        combat = new io.github.pyralis.combat.RoomCombatRuntime(player, enemies, geometry.collision(),
+                room.getRoomInstanceId(), () -> room.getState() == RoomState.ACTIVE && !gameplayBlocked,random);
+        combat.restore(entryCombat);
+        if (navigation != null) combat.connectEnemies(enemies,navigation);
     }
 
     public void tick(float delta, Vector2 direction) {
+        if (!Float.isFinite(delta) || delta < 0) throw new IllegalArgumentException("Invalid tick delta");
+        if (gameplayBlocked) return;
         RoomState state = room.getState();
         if (state == RoomState.FAILED || state == RoomState.STORY || state == RoomState.VICTORY
                 || state == RoomState.TRANSITIONING || state == RoomState.DISPOSED) return;
         if (player.getVitals().isDead()) {
-            room.finishCombatTick(false, campaign);
+            combat.stop(); room.finishCombatTick(false, campaign);
             return;
         }
-        simulationTime += delta;
-        room.updateLoadingCountdown(delta);
-        if (room.getState() == RoomState.ACTIVE || room.getState() == RoomState.PORTAL_READY) {
+        float combatDelta = delta;
+        if (state == RoomState.LOADING) {
+            float countdown = room.getEntryCountdown(); room.updateLoadingCountdown(delta);
+            combatDelta = Math.max(0, delta - countdown);
+        }
+        if (room.getState() == RoomState.ACTIVE) {
+            simulationTime += combatDelta; combat.move(direction, combatDelta);
+            combat.update(combatDelta, simulationTime);
+        } else if (room.getState() == RoomState.PORTAL_READY) {
             Rectangle moved = movement.move(hitbox(player), direction,
                     player.getEffectiveStats().getTotalRunSpeed(), delta);
             player.getPosition().setX(moved.x + moved.width / 2f);
             player.getPosition().setY(moved.y + moved.height / 2f);
         }
+        RoomState beforeFinish = room.getState();
         room.finishCombatTick(!player.getVitals().isDead(), campaign);
+        if (beforeFinish == RoomState.ACTIVE && room.getState() != RoomState.ACTIVE) combat.stop();
         if (room.markPortalPreparedOnce() && definition.nextRoomId() != null) {
             portals.prepare(definition.id(), definition.chapterId(), definition.nextRoomId(),
                     definition.nextChapterId(), geometry.portalSpawn().x(), geometry.portalSpawn().y());
@@ -91,6 +125,7 @@ public final class RoomPlaySession implements AutoCloseable {
         var vitals = player.getVitals();
         return new VitalsDto(vitals.getHp(), vitals.getMana(), vitals.getStamina());
     }
+    public io.github.pyralis.combat.RoomCombatRuntime combat() { return combat; }
     public CampaignSession campaign() { return campaign; }
     public RoomDefinition definition() { return definition; }
     public RoomSession room() { return room; }
@@ -98,8 +133,10 @@ public final class RoomPlaySession implements AutoCloseable {
     public List<EnemyCombatEntity> enemies() { return enemiesView; }
     public PortalService portals() { return portals; }
     public RoomGeometry geometry() { return geometry; }
+    public void setGameplayBlocked(boolean blocked) { gameplayBlocked = blocked; }
     public float simulationTime() { return simulationTime; }
     @Override public void close() {
+        combat.close();
         portals.releaseActivePortal();
         enemies.forEach(entity -> entity.setDeathListener(null));
         room.dispose();

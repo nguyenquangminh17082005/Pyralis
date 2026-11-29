@@ -94,7 +94,10 @@ class E5AudioTest {
             assertFalse(io.github.pyralis.economy.PotionService.use(room, true)); assertEquals(2, room.campaign().getHpPotions());
             room.player().getVitals().modifyHp(-60, 85); assertTrue(io.github.pyralis.economy.PotionService.use(room, true));
             assertEquals(65, room.player().getVitals().getHp()); assertEquals(1, room.campaign().getHpPotions());
-            room.player().getVitals().modifyMana(-50,100); assertTrue(io.github.pyralis.economy.PotionService.use(room,false)); assertEquals(90, room.player().getVitals().getMana());
+            room.player().getVitals().modifyMana(-50,100);
+            assertFalse(io.github.pyralis.economy.PotionService.use(room,false)); // Both potion types share one cooldown.
+            room.tick(1f, com.badlogic.gdx.math.Vector2.Zero); room.player().getVitals().setInitialMana(50,100);
+            assertTrue(io.github.pyralis.economy.PotionService.use(room,false)); assertEquals(90, room.player().getVitals().getMana());
             room.player().getVitals().modifyHp(-999,85); assertFalse(io.github.pyralis.economy.PotionService.use(room, true)); assertEquals(1, room.campaign().getHpPotions());
         }
     }

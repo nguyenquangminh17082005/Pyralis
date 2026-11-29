@@ -1,0 +1,6 @@
+OS=Windows 10 amd64
+Java=25.0.2
+GL_VENDOR=Intel
+GL_RENDERER=Intel(R) HD Graphics 530
+GL_VERSION=4.6.0 - Build 30.0.101.1340
+visible window; vsync off; foreground cap 60; audio on; normal 60Hz simulation; 120 warm-up + 360 sampled frames per scene

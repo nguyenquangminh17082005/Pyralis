@@ -90,32 +90,23 @@ public final class PathfindingBFS {
             float hitboxSize,
             NavigationMap map
     ) {
-        int width = map.getWidthInTiles();
-        int height = map.getHeightInTiles();
-        int px = (int) Math.floor(playerPos.x);
-        int py = (int) Math.floor(playerPos.y);
-        int radius = (int) Math.ceil(maxRange);
-
-        Vector2 bestTile = null;
-        float bestDistToMob = Float.MAX_VALUE;
-
-        for (int tx = Math.max(0, px - radius); tx <= Math.min(width - 1, px + radius); tx++) {
-            for (int ty = Math.max(0, py - radius); ty <= Math.min(height - 1, py + radius); ty++) {
-                Vector2 candidate = new Vector2(tx + 0.5f, ty + 0.5f);
-                float distToPlayer = candidate.dst(playerPos);
-                if (distToPlayer >= minRange && distToPlayer <= maxRange) {
-                    if (map.canFitAt(candidate.x, candidate.y, hitboxSize)
-                            && map.hasLineOfSight(candidate, playerPos, 0.1f)) {
-                        float distToMob = candidate.dst(mobPos);
-                        if (distToMob < bestDistToMob) {
-                            bestDistToMob = distToMob;
-                            bestTile = candidate;
-                        }
-                    }
-                }
+        int width = map.getWidthInTiles(), height = map.getHeightInTiles();
+        int sx = clamp((int)Math.floor(mobPos.x),0,width-1), sy = clamp((int)Math.floor(mobPos.y),0,height-1);
+        boolean[][] visited = new boolean[width][height];
+        Queue<int[]> queue = new ArrayDeque<>(); queue.add(new int[]{sx,sy}); visited[sx][sy] = true;
+        while (!queue.isEmpty()) {
+            int[] cell = queue.remove(); var candidate = new Vector2(cell[0]+.5f,cell[1]+.5f);
+            float distance = candidate.dst(playerPos);
+            if (distance >= minRange && distance <= maxRange && map.canFitAt(candidate.x,candidate.y,hitboxSize)
+                    && map.hasLineOfSight(candidate,playerPos,.1f)) return candidate;
+            for (int[] direction : DIRS) {
+                int x = cell[0]+direction[0], y = cell[1]+direction[1];
+                if (x<0 || y<0 || x>=width || y>=height || visited[x][y]) continue;
+                visited[x][y] = true;
+                if (map.canFitAt(x+.5f,y+.5f,hitboxSize)) queue.add(new int[]{x,y});
             }
         }
-        return bestTile;
+        return null;
     }
 
     private static int clamp(int val, int min, int max) {

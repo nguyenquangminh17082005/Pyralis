@@ -1,59 +1,58 @@
 package io.github.pyralis.combat;
 
 import com.badlogic.gdx.utils.Pool.Poolable;
+import io.github.pyralis.model.Bounds;
 import io.github.pyralis.model.Entity;
 import io.github.pyralis.model.Position;
 import io.github.pyralis.model.Team;
-import io.github.pyralis.model.Bounds;
 
-
-public class Projectile extends Entity implements Poolable {
-
-    private long ownerId; // id nguoi ban (de dan khong quay lai tu gay sat thuong)
-    private Team team; // phe nguoi ban (tranh friendly fire)
-    private float damageCoefficient; // he so sat thuong (de DamageCalculator dung)
-    private DamageType damageType; // loai sat thuong: phep hay vat ly
-    private Position velocity; // vector van toc (chua toc do truc x va y)
-    private float maxRange; // tam bay toi da truoc khi tu bien mat
-    private float distanceTraveled; // quang duong thuc te dan da bay duoc
-
-
-    public Projectile() {
-        super(0, new Position(0, 0), new Bounds(0.18f, 0.18f));
-        this.velocity = new Position(0, 0); // tai su dung class Position de luu vector 2D
+/** Mutable pool member. Views copy its state; no screen retains this object. */
+public final class Projectile extends Entity implements Poolable {
+    private long ownerId, attackId;
+    private Team team;
+    private DamageType damageType;
+    private float coefficient, rawDamage, critRate, critMultiplier;
+    private float velocityX, velocityY, maxRange, distanceTraveled, radius, bornAt;
+    private boolean skill;
+    public Projectile() { super(0, new Position(0, 0), new Bounds(.2f, .2f)); reset(); }
+    public void init(long ownerId, Team team, float coefficient, DamageType type,
+                     Position position, Position velocity, float maxRange) {
+        reset(); this.ownerId = ownerId; this.team = team; this.coefficient = coefficient; damageType = type;
+        getPosition().setX(position.getX()); getPosition().setY(position.getY());
+        velocityX = velocity.getX(); velocityY = velocity.getY(); this.maxRange = maxRange;
     }
-
-    // ham init: dung de bom du lieu vao vien dan ngay khoanh khac no duoc ban ra
-    public void init(long ownerId, Team team, float damageCoefficient, DamageType damageType,
-                     Position startPos, Position velocity, float maxRange) {
-        this.ownerId = ownerId;
-        this.team = team;
-        this.damageCoefficient = damageCoefficient;
-        this.damageType = damageType;
-        this.setPosition(startPos); // cap nhat vi tri xuat phat cho lop entity
-        this.velocity.setX(velocity.getX());
-        this.velocity.setY(velocity.getY());
-        this.maxRange = maxRange;
-        this.distanceTraveled = 0f;
+    public void configure(long attack, float radius, float raw, float critRate, float critMultiplier, float bornAt, boolean skill) {
+        attackId = attack; this.radius = radius; getHitbox().resize(radius * 2, radius * 2); rawDamage = raw; this.critRate = critRate;
+        this.critMultiplier = critMultiplier; this.bornAt = bornAt; this.skill = skill;
     }
-
-    // ham bat buoc phai co cua object pool: tay trang vien dan khi no cham tuong hoac cham dich
-    @Override
-    public void reset() {
-        this.ownerId = 0;
-        this.team = null;
-        this.damageCoefficient = 0f;
-        this.damageType = null;
-        this.velocity.setX(0f);
-        this.velocity.setY(0f);
-        this.maxRange = 0f;
-        this.distanceTraveled = 0f;
-        // da xoa sach du lieu dan cu de san sang tai su dung!
+    public float advance(float delta) {
+        float speed = (float) Math.hypot(velocityX, velocityY);
+        float distance = Math.min(Math.max(0, maxRange - distanceTraveled), speed * Math.max(0, delta));
+        if (speed > 0) {
+            getPosition().setX(getPosition().getX() + velocityX / speed * distance);
+            getPosition().setY(getPosition().getY() + velocityY / speed * distance);
+        }
+        distanceTraveled += distance; return speed == 0 ? 0 : distance / speed;
     }
-
-    // cac ham getters co ban
+    public DamageEvent hit(long target, float time) {
+        return DamageEvent.fixed(ownerId, target, attackId, rawDamage, critRate, critMultiplier, damageType, time);
+    }
+    @Override public void reset() {
+        ownerId = 0; attackId = 0; team = null; damageType = null; coefficient = 0; rawDamage = 0;
+        velocityX = 0; velocityY = 0; maxRange = 0; distanceTraveled = 0; radius = .1f;
+        critRate = 0; critMultiplier = 1; bornAt = 0; skill = false; getHitbox().resize(.2f, .2f);
+        getPosition().setX(0); getPosition().setY(0);
+    }
     public long getOwnerId() { return ownerId; }
+    public long getAttackId() { return attackId; }
     public Team getTeam() { return team; }
-    public float getDamageCoefficient() { return damageCoefficient; }
+    public float getDamageCoefficient() { return coefficient; }
     public DamageType getDamageType() { return damageType; }
+    public float getRadius() { return radius; }
+    public float getDistanceTraveled() { return distanceTraveled; }
+    public float getMaxRange() { return maxRange; }
+    public float directionDegrees() { return com.badlogic.gdx.math.MathUtils.atan2(velocityY, velocityX) * com.badlogic.gdx.math.MathUtils.radiansToDegrees; }
+    public float bornAt() { return bornAt; }
+    public boolean skill() { return skill; }
+    public boolean expired() { return distanceTraveled >= maxRange - .00001f; }
 }

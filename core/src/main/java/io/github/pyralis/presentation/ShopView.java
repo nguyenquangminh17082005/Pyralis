@@ -16,7 +16,7 @@ final class ShopView {
     private final CampaignSession campaign;
     private final ShopService service;
     private final Runnable changed, next, back;
-    private Dialog dialog;
+    private Dialog dialog, confirmation;
     private String message = "";
     ShopView(PyralisGame game, Stage stage, CampaignSession campaign, ShopService service,
              Runnable changed, Runnable next, Runnable back) {
@@ -24,9 +24,11 @@ final class ShopView {
         this.changed = changed; this.next = next; this.back = back;
     }
     void show() {
+        if (!service.isOpen()) return;
+        if (confirmation != null) { confirmation.hide(null); confirmation = null; }
         if (dialog != null) dialog.hide(null);
         dialog = new Dialog("Cửa hàng · Chương " + service.context().sourceChapterId().replace("chapter_", ""), game.skin());
-        dialog.padTop(38); Table content = dialog.getContentTable(); content.pad(14);
+        dialog.setName("shop-view"); dialog.padTop(38); Table content = dialog.getContentTable(); content.pad(14);
         content.add(new Label("Vàng: " + campaign.getGold() + "    HP ×" + campaign.getHpPotions()
                 + "    MP ×" + campaign.getManaPotions() + "    ·    Tối đa 3 bình mỗi loại", game.skin(), "gold")).colspan(4).left().padBottom(10).row();
         int index = 0;
@@ -67,9 +69,10 @@ final class ShopView {
                 : "Giáp +" + old.armor() + " -> +" + item.armor() + "\nKháng phép +" + old.resist() + " -> +" + item.resist();
     }
     private void confirm(EconomyCatalog.Item item, long quote) {
+        if (!service.isOpen()) return;
         if (item.potion()) { purchase(item, quote); return; }
         var old = EconomyData.catalog().item(item.weapon() ? campaign.getWeaponId() : campaign.getArmorId());
-        Dialog confirmation = new Dialog("Xác nhận thay trang bị", game.skin()) {
+        confirmation = new Dialog("Xác nhận thay trang bị", game.skin()) {
             @Override protected void result(Object value) {
                 if (Boolean.TRUE.equals(value)) purchase(item, quote);
                 else Gdx.app.postRunnable(ShopView.this::show);
@@ -83,12 +86,23 @@ final class ShopView {
         confirmation.pack(); confirmation.setPosition((stage.getWidth() - confirmation.getWidth()) / 2, (stage.getHeight() - confirmation.getHeight()) / 2);
     }
     private void purchase(EconomyCatalog.Item item, long quote) {
+        if (!service.isOpen()) return;
         var result = service.purchase(item.id(), quote); message = result.message();
         game.audio().ui(result.success() ? "shop-buy" : "ui-denied");
         if (result.success()) changed.run();
         Gdx.app.postRunnable(this::show);
     }
-    void hide() { service.close(); if (dialog != null) dialog.hide(null); }
+    void escape() {
+        if (confirmation != null && confirmation.hasParent()) {
+            confirmation.hide(null); confirmation = null; Gdx.app.postRunnable(this::show); return;
+        }
+        hide(); back.run();
+    }
+    void hide() {
+        service.close();
+        if (confirmation != null) { confirmation.hide(null); confirmation = null; }
+        if (dialog != null) { dialog.hide(null); dialog = null; }
+    }
     private static ChangeListener action(Runnable callback) { return new ChangeListener() {
         @Override public void changed(ChangeEvent event, Actor actor) { callback.run(); }
     }; }

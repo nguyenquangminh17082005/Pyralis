@@ -17,11 +17,12 @@ public final class ShopService {
         this.context = Objects.requireNonNull(context);
     }
     public boolean open() { open = validSource(); return open; }
+    public boolean isOpen() { return open && validSource(); }
     public void close() { open = false; revision++; }
     public long revision() { return revision; }
     public TransitionContext context() { return context; }
     private boolean validSource() {
-        return room.getState() == RoomState.PORTAL_READY && campaign.isShopUnlocked() && context.viaShop()
+        return room.matchesCampaign(campaign) && room.getState() == RoomState.PORTAL_READY && campaign.isShopUnlocked() && context.viaShop()
                 && campaign.getCampaignId().equals(context.campaignId())
                 && campaign.getCurrentChapterId().equals(context.sourceChapterId())
                 && campaign.getCurrentRoomId().equals(context.sourceRoomId())

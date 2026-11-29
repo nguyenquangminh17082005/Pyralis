@@ -5,6 +5,9 @@ import io.github.pyralis.combat.DamageType;
 import io.github.pyralis.model.EnemyCombatEntity;
 
 public interface EnemyAttackSink {
+    /** Offset in seconds from the current controller tick, used for ordered hits and i-frames. */
+    default void onAttackTime(float offsetSeconds) {}
+
     /**
      * Đòn đánh cận chiến đơn mục tiêu (Lính Tro).
      */

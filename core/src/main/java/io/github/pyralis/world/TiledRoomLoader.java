@@ -2,7 +2,6 @@ package io.github.pyralis.world;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.assets.loaders.FileHandleResolver;
-import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.Texture.TextureFilter;
 import com.badlogic.gdx.maps.MapLayer;
@@ -10,6 +9,7 @@ import com.badlogic.gdx.maps.MapObject;
 import com.badlogic.gdx.maps.MapProperties;
 import com.badlogic.gdx.maps.objects.RectangleMapObject;
 import com.badlogic.gdx.maps.tiled.TiledMap;
+import com.badlogic.gdx.maps.tiled.TiledMapTile;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.maps.tiled.TmxMapLoader;
 import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
@@ -22,6 +22,9 @@ import java.util.Objects;
 
 /** Loads the agreed finite TMX room schema and converts it to tile-sized world units. */
 public final class TiledRoomLoader {
+    private static final int DECOR_FIRST_GID = 25;
+    private static final int DECOR_COLS = 8;
+
     private final Path assetsDirectory;
 
     public TiledRoomLoader(Path assetsDirectory) {
@@ -30,6 +33,10 @@ public final class TiledRoomLoader {
     }
 
     public TiledRoom load(String relativeMapPath) {
+        return load(relativeMapPath, 1);
+    }
+
+    public TiledRoom load(String relativeMapPath, int chapterNumber) {
         Path mapPath = assetsDirectory.resolve(relativeMapPath).normalize();
         if (!mapPath.startsWith(assetsDirectory)) {
             throw new IllegalArgumentException("Map path must stay inside the assets directory.");
@@ -44,14 +51,14 @@ public final class TiledRoomLoader {
         parameters.flipY = true;
         TiledMap map = new TmxMapLoader(resolver).load(mapPath.toString(), parameters);
         try {
-            return buildRoom(map);
+            return buildRoom(map, chapterNumber);
         } catch (RuntimeException exception) {
             map.dispose();
             throw exception;
         }
     }
 
-    private TiledRoom buildRoom(TiledMap map) {
+    private TiledRoom buildRoom(TiledMap map, int chapterNumber) {
         MapProperties properties = map.getProperties();
         if (!"orthogonal".equals(properties.get("orientation"))) {
             throw new IllegalArgumentException("Room maps must use orthogonal orientation.");
@@ -71,6 +78,8 @@ public final class TiledRoomLoader {
         requireLayerDimensions(walls, width, height, "walls");
         requireLayerDimensions(decoration, width, height, "decoration");
 
+        applyChapterDecorations(map, decoration, chapterNumber);
+
         float unitScale = 1f / tileWidth;
         WorldPoint playerSpawn = singleSpawn(map.getLayers().get("player_spawn"),
                 "player_spawn", unitScale);
@@ -83,6 +92,28 @@ public final class TiledRoomLoader {
         OrthogonalTiledMapRenderer renderer = new OrthogonalTiledMapRenderer(map, unitScale);
         return new TiledRoom(map, renderer, GridCollisionWorld.fromLayer(walls),
                 width, height, playerSpawn, enemySpawns, portalSpawn);
+    }
+
+    private static void applyChapterDecorations(TiledMap map, TiledMapTileLayer decoration, int chapterNumber) {
+        int rowOffset = Math.max(0, Math.min(2, chapterNumber - 1)) * DECOR_COLS;
+        if (rowOffset == 0) {
+            return;
+        }
+        for (int x = 0; x < decoration.getWidth(); x++) {
+            for (int y = 0; y < decoration.getHeight(); y++) {
+                TiledMapTileLayer.Cell cell = decoration.getCell(x, y);
+                if (cell == null || cell.getTile() == null) {
+                    continue;
+                }
+                int gid = cell.getTile().getId();
+                if (gid >= DECOR_FIRST_GID && gid < DECOR_FIRST_GID + DECOR_COLS) {
+                    TiledMapTile shifted = map.getTileSets().getTile(gid + rowOffset);
+                    if (shifted != null) {
+                        cell.setTile(shifted);
+                    }
+                }
+            }
+        }
     }
 
     private static TiledMapTileLayer requiredTileLayer(TiledMap map, String layerName) {
