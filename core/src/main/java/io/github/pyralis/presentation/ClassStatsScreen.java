@@ -8,6 +8,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import io.github.pyralis.PyralisGame;
 import io.github.pyralis.model.PlayableCharacterFactory;
 import io.github.pyralis.model.Stats;
+import java.util.Locale;
 
 /** Menu-only permanent upgrades; all prices, ranks and commits come from economy services. */
 public final class ClassStatsScreen extends UiScreen {
@@ -55,15 +56,15 @@ public final class ClassStatsScreen extends UiScreen {
         addStat(statPanel, "Mana tối đa", Integer.toString(stats.getMaxMana()));
         addStat(statPanel, "Stamina tối đa", Integer.toString(stats.getMaxSta()));
         addStat(statPanel, "Sức tấn công", Integer.toString(stats.getBaseAttack()));
-        addStat(statPanel, "Tốc chạy", String.format("%.1f tile/giây", stats.getRunSpeed()));
-        addStat(statPanel, "Tốc đánh", String.format("%.1f lần/giây", stats.getAttackSpeed()));
-        addStat(statPanel, "Tầm đánh", String.format("%.1f tile", stats.getAttackRange()));
+        addStat(statPanel, "Tốc chạy", formatDecimal(stats.getRunSpeed()) + " tile/giây");
+        addStat(statPanel, "Tốc đánh", formatDecimal(stats.getAttackSpeed()) + " lần/giây");
+        addStat(statPanel, "Tầm đánh", formatDecimal(stats.getAttackRange()) + " tile");
         addStat(statPanel, "Giáp / kháng phép",
                 stats.getDefenseDamage() + " / " + stats.getDefenseMagic());
         addStat(statPanel, "Crit rate / sát thương",
-                String.format("%.0f%% / %.0f%%", stats.getCritRate() * 100f,
+                String.format(Locale.ROOT, "%.0f%% / %.0f%%", stats.getCritRate() * 100f,
                         stats.getCritMultiplier() * 100f));
-        addStat(statPanel, "Hồi mana", stats.getRecoveryMana() + " /giây");
+        addStat(statPanel, "Hồi mana", formatDecimal(stats.getRecoveryMana()) + " /giây");
         addStat(statPanel, "Hồi stamina", stats.getRecoverySta() + " /giây");
         statPanel.add(new Label("Kỹ năng: " + PlayableCharacterFactory.skillName(characterId),
                 game.skin(), "gold")).colspan(2).left().padTop(12f).padBottom(4f).row();
@@ -109,8 +110,15 @@ public final class ClassStatsScreen extends UiScreen {
         table.add(new Label(value, game.skin(), "small")).left().width(200f).height(24f).row();
     }
 
+    private static String formatDecimal(float value) {
+        String text = String.format(Locale.ROOT, "%.2f", value);
+        while (text.endsWith("0")) text = text.substring(0, text.length() - 1);
+        if (text.endsWith(".")) text = text.substring(0, text.length() - 1);
+        return text.replace('.', ',');
+    }
+
     private static String coefficient(float value) {
-        return String.format(java.util.Locale.ROOT, "%.2f×", value).replace('.', ',');
+        return String.format(Locale.ROOT, "%.2f×", value).replace('.', ',');
     }
 
     private void addUpgrade(Table panel, io.github.pyralis.economy.EconomyCatalog.Track track,
