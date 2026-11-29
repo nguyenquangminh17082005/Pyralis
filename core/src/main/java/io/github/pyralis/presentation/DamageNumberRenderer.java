@@ -28,6 +28,7 @@ final class DamageNumberRenderer {
     private final Vector3 projected = new Vector3();
     private final Vector2 stagePos = new Vector2();
     private String currentRoomInstanceId;
+    private float clock;
 
     void onHit(CombatHitEvent hit, long playerId) {
         if (hit == null) return;
@@ -41,19 +42,21 @@ final class DamageNumberRenderer {
                 hit.targetId() == playerId,
                 hit.x(),
                 hit.y(),
-                hit.timestamp()
+                clock
         ));
     }
 
-    void render(Stage stage, BitmapFont font, CameraRig camera, String roomInstanceId, float simulationTime) {
+    void render(Stage stage, BitmapFont font, CameraRig camera, String roomInstanceId, float delta, boolean paused) {
         syncRoom(roomInstanceId);
+        if (!paused && delta > 0f) {
+            clock += Math.min(delta, 0.05f);
+        }
         if (entries.isEmpty()) return;
 
         Iterator<Entry> iterator = entries.iterator();
         while (iterator.hasNext()) {
             Entry entry = iterator.next();
-            float rawAge = simulationTime - entry.startedAt();
-            if (rawAge < -0.05f || rawAge >= DURATION_SECONDS) {
+            if (clock - entry.startedAt() >= DURATION_SECONDS) {
                 iterator.remove();
             }
         }
@@ -71,7 +74,7 @@ final class DamageNumberRenderer {
 
         batch.begin();
         for (Entry entry : entries) {
-            float age = Math.max(0f, simulationTime - entry.startedAt());
+            float age = Math.max(0f, clock - entry.startedAt());
             float progress = Math.min(1f, age / DURATION_SECONDS);
             float alpha = 1f - progress;
 
@@ -120,6 +123,7 @@ final class DamageNumberRenderer {
             currentRoomInstanceId = roomInstanceId;
             entries.clear();
             seenHitIds.clear();
+            clock = 0f;
         }
     }
 
@@ -127,5 +131,6 @@ final class DamageNumberRenderer {
         entries.clear();
         seenHitIds.clear();
         currentRoomInstanceId = null;
+        clock = 0f;
     }
 }

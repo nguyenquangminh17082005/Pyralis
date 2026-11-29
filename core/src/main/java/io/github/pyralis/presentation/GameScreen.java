@@ -57,7 +57,9 @@ public final class GameScreen implements Screen {
         this.game = game;
         var definition = RoomCatalog.room(campaign.getCurrentRoomId());
         if (!definition.chapterId().equals(campaign.getCurrentChapterId())) throw new IllegalArgumentException("Room/chapter mismatch");
-        map = new TiledRoomLoader(GameAssetDirectory.locate()).load(definition.mapPath());
+        map = new TiledRoomLoader(GameAssetDirectory.locate()).load(
+                definition.mapPath(),
+                RoomCatalog.chapterNumber(definition.chapterId()));
         try { session = new RoomPlaySession(campaign, definition, map.geometry(), entryVitals, entryCombat,
                 new io.github.pyralis.world.CollisionNavigationAdapter(map.collisionWorld(),map.widthTiles(),map.heightTiles())); }
         catch (RuntimeException error) { map.close(); throw error; }
@@ -136,9 +138,9 @@ public final class GameScreen implements Screen {
                 ? movement.x : session.combat().facing().x;
         renderer.render(map, camera, session, flow.grayscale(), !movement.isZero()
                 && !flow.blocksGameplay() && session.room().getState() != RoomState.LOADING, facingX, target, preview, animationTime);
-        if (flow.blocksGameplay()) hud.renderDamageNumbers(camera, session);
+        if (flow.blocksGameplay()) hud.renderDamageNumbers(camera, session, delta, true);
         hud.update(session, target, aiming); overlays.sync(); hud.render(delta);
-        if (!flow.blocksGameplay()) hud.renderDamageNumbers(camera, session);
+        if (!flow.blocksGameplay()) hud.renderDamageNumbers(camera, session, delta, false);
     }
     private void syncState() {
         if (session.player().getVitals().isDead()) {
