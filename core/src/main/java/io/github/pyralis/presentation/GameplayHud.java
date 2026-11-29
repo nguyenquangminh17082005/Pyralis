@@ -2,6 +2,7 @@ package io.github.pyralis.presentation;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.scenes.scene2d.Actor;
@@ -17,12 +18,16 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import io.github.pyralis.PyralisGame;
+import io.github.pyralis.combat.CombatHitEvent;
+import io.github.pyralis.combat.SkillDefinition;
 import io.github.pyralis.model.EnemyRole;
 import io.github.pyralis.progression.RoomPlaySession;
 
 /** Reads the shared session/model; unavailable Soul/cooldown fields are displayed as unknown. */
 final class GameplayHud implements AutoCloseable {
     private final Stage stage = new Stage(new FitViewport(1280, 720));
+    private final BitmapFont damageFont;
+    private final DamageNumberRenderer damageNumbers = new DamageNumberRenderer();
     private final ProgressBar[] bars = new ProgressBar[3];
     private final Label[] values = new Label[3];
     private final Label gold, soul, location, target, equipment, skill, bossName;
@@ -31,8 +36,10 @@ final class GameplayHud implements AutoCloseable {
     private final RewardFlights rewards;
     private final Label actionFeedback, mobility;
     private float feedbackSeconds;
+
     GameplayHud(PyralisGame game, RoomPlaySession session, Runnable pause, Runnable aim) {
         var skin = game.skin();
+        damageFont = skin.get("default", Label.LabelStyle.class).font;
         actionFeedback = new Label("", skin, "small");
         place(actionFeedback, 370, 566, 530, 26);
         UiAudio.install(stage, game.audio()); rewards = new RewardFlights(stage, skin);
@@ -58,9 +65,9 @@ final class GameplayHud implements AutoCloseable {
         Table skills = panel(game, 925, 16, 339, 86);
         skills.add(new Image(skin.getDrawable("mage".equals(session.campaign().getCharacterId())
                 ? "icon-skill-primordial-flame" : "icon-skill-ash-cleave"))).size(44).padRight(8);
-        skill = new Label("CD: —", skin, "small"); skill.setWrap(true); skills.add(skill).width(100);
+        skill = new Label("CD: —", skin, "small"); skill.setWrap(true); skills.add(skill).width(120);
         TextButton aimButton = new TextButton("Q · Ngắm", skin, "small");
-        aimButton.addListener(action(aim)); skills.add(aimButton).width(120).height(40);
+        aimButton.addListener(action(aim)); skills.add(aimButton).width(110).height(40);
         TextButton pauseButton = new TextButton("Esc · Tạm dừng", skin, "small");
         pauseButton.addListener(action(pause)); place(pauseButton, 1080, 545, 184, 42);
         bossPanel = panel(game, 370, 594, 675, 72);
@@ -73,6 +80,15 @@ final class GameplayHud implements AutoCloseable {
             }
         });
     }
+
+    void onCombatHit(CombatHitEvent hit, long playerId) {
+        damageNumbers.onHit(hit, playerId);
+    }
+
+    void renderDamageNumbers(CameraRig camera, RoomPlaySession session) {
+        damageNumbers.render(stage, damageFont, camera, session.room().getRoomInstanceId(), session.simulationTime());
+    }
+
     void update(RoomPlaySession session, Long selectedTarget, boolean aiming) {
         var player = session.player(); var stats = player.getBaseStats(); var vitals = player.getVitals();
         int[] current = {vitals.getHp(), vitals.getMana(), vitals.getStamina()};
@@ -91,10 +107,15 @@ final class GameplayHud implements AutoCloseable {
                 ? String.format(java.util.Locale.ROOT, "Space · Hồi %.1fs", combat.dashRemaining())
                 : vitals.getStamina() < 25 ? "Space · Thiếu stamina" : "Space · Lướt (25 stamina)")
                 + (combat.potionRemaining() > 0 ? String.format(java.util.Locale.ROOT, "\nBình · Hồi %.1fs", combat.potionRemaining()) : "\nBình · Hồi chung 1 giây"));
+        int skillMana = "mage".equals(campaign.getCharacterId())
+                ? SkillDefinition.PRIMORDIAL_FLAME.mana : SkillDefinition.ASH_CLEAVE.mana;
         float cooldown = session.combat().skillRemaining();
-        skill.setText(aiming ? (session.combat().skillReady() ? "Ngắm · sẵn sàng\nHủy: phải" :
-                cooldown > 0 ? String.format(java.util.Locale.ROOT, "Ngắm · %.1fs\nHủy: phải", cooldown) : "Thiếu mana\nHủy: phải") :
-                cooldown > 0 ? String.format(java.util.Locale.ROOT, "CD: %.1fs", cooldown) : combat.isDashing() ? "Đang lướt" : session.combat().skillReady() ? "Q: Sẵn sàng" : "Thiếu mana");
+        skill.setText(aiming ? (session.combat().skillReady() ? "Ngắm · " + skillMana + " MP\nHủy: phải" :
+                cooldown > 0 ? String.format(java.util.Locale.ROOT, "Ngắm · %.1fs\nHủy: phải", cooldown) : "Thiếu mana (" + skillMana + ")\nHủy: phải") :
+                cooldown > 0 ? String.format(java.util.Locale.ROOT, "CD: %.1fs\n%d MP", cooldown, skillMana)
+                : combat.isDashing() ? "Đang lướt"
+                : session.combat().skillReady() ? "Q: Sẵn sàng\n" + skillMana + " MP"
+                : "Thiếu mana\n(" + skillMana + " MP)");
         var boss = session.enemies().stream().filter(entity -> entity.getRole() == EnemyRole.BOSS).findFirst();
         bossPanel.setVisible(boss.isPresent()); target.setVisible(boss.isEmpty());
         boss.ifPresent(entity -> { var state = session.combat().enemyStates().stream().filter(view -> view.entityId() == entity.getId()).findFirst();
@@ -146,5 +167,5 @@ final class GameplayHud implements AutoCloseable {
         feedbackSeconds -= Math.max(0, delta);
         if (feedbackSeconds <= 0) actionFeedback.setText("");
         stage.getViewport().apply(); stage.act(Math.min(delta, 0.05f)); stage.draw(); }
-    @Override public void close() { stage.dispose(); }
+    @Override public void close() { damageNumbers.clear(); stage.dispose(); }
 }
