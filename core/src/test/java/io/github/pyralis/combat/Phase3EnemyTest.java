@@ -87,10 +87,11 @@ class Phase3EnemyTest {
         for(int i=0;i<100;i++)controller.update(1f/60f,new Vector2(2.5f,1.5f),List.of(mob),corner,sink);
         assertTrue(count[0]>0);
     }
-    @Test void rangedMovesAwayWhenThereIsAReachableRetreat() {
+    @Test void rangedStandsGroundAndFiresEvenWhenPlayerClosesIn() {
         try(var f=new Fight("cinder_archer",6,5.5f,false)){
-            f.step(.5f);
-            assertTrue(f.enemies.getFirst().getWorldPosition().dst(new Vector2(4.5f,5.5f))>1.5f);assertEquals(120,f.player.getVitals().getHp());
+            f.step(.75f);
+            assertEquals(1.5f,f.enemies.getFirst().getWorldPosition().dst(new Vector2(4.5f,5.5f)),.001f);
+            assertTrue(f.audio.stream().anyMatch(e->e.kind()==io.github.pyralis.audio.CombatAudioEvent.Kind.ENEMY_SHOT));
         }
     }
     @Test void eachAuthoredMobSpawnFindsPlayerAroundWallsWithoutCrossingCollision() {
