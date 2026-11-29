@@ -85,8 +85,8 @@ final class GameplayHud implements AutoCloseable {
         damageNumbers.onHit(hit, playerId);
     }
 
-    void renderDamageNumbers(CameraRig camera, RoomPlaySession session) {
-        damageNumbers.render(stage, damageFont, camera, session.room().getRoomInstanceId(), session.simulationTime());
+    void renderDamageNumbers(CameraRig camera, RoomPlaySession session, float delta, boolean paused) {
+        damageNumbers.render(stage, damageFont, camera, session.room().getRoomInstanceId(), delta, paused);
     }
 
     void update(RoomPlaySession session, Long selectedTarget, boolean aiming) {
