@@ -8,7 +8,6 @@ import io.github.pyralis.model.EnemyCombatEntity;
 import io.github.pyralis.model.EntityFactory;
 import io.github.pyralis.world.NavigationMap;
 import io.github.pyralis.world.PathfindingBFS;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -21,15 +20,16 @@ class PartCEnemyAndBossTest {
         EnemyCombatEntity soldierC2 = EntityFactory.createEnemy("ash_soldier", 2, 2f, 2f);
         EnemyCombatEntity soldierC3 = EntityFactory.createEnemy("ash_soldier", 3, 2f, 2f);
 
-        assertEquals(45, soldierC1.getHp());
+        // Chapter 1: HP round(45 * 1.00 * 1.10 = 49.5) -> 50, Damage x1.00 -> 10
+        assertEquals(50, soldierC1.getHp());
         assertEquals(10, soldierC1.getAttackPower());
 
-        // Chapter 2: HP x1.25 (45*1.25 = 56.25 -> 56), Damage x1.15 (10*1.15 = 11.5 -> 12)
-        assertEquals(56, soldierC2.getHp());
+        // Chapter 2: HP round(45 * 1.25 * 1.10 = 61.875) -> 62, Damage x1.15 (10*1.15 = 11.5 -> 12)
+        assertEquals(62, soldierC2.getHp());
         assertEquals(12, soldierC2.getAttackPower());
 
-        // Chapter 3: HP x1.50 (45*1.5 = 67.5 -> 68), Damage x1.30 (10*1.3 = 13)
-        assertEquals(68, soldierC3.getHp());
+        // Chapter 3: HP round(45 * 1.50 * 1.10 = 74.25) -> 74, Damage x1.30 (10*1.3 = 13)
+        assertEquals(74, soldierC3.getHp());
         assertEquals(13, soldierC3.getAttackPower());
 
         // Boss giữ nguyên chỉ số riêng (Mục 4.3)

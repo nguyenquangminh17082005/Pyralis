@@ -4,18 +4,18 @@ import java.util.List;
 import java.util.Objects;
 
 public record RoomDefinition(
-    String id,
-    String chapterId,
-    RoomType type,
-    String mapPath,
-    String playerSpawn,
-    String portalSpawn,
-    List<EnemySpawnEntry> enemies,
-    ClearReward clearReward,
-    String nextRoomId,
-    String nextChapterId,
-    String bossStoryId,
-    boolean isFinalBossRoom
+        String id,
+        String chapterId,
+        RoomType type,
+        String mapPath,
+        String playerSpawn,
+        String portalSpawn,
+        List<EnemySpawnEntry> enemies,
+        ClearReward clearReward,
+        String nextRoomId,
+        String nextChapterId,
+        String bossStoryId,
+        boolean isFinalBossRoom
 ) {
     public record EnemySpawnEntry(String definitionId, String spawnId, boolean isBoss) {}
 
@@ -34,14 +34,14 @@ public record RoomDefinition(
 
     public void validate() {
         if (type == RoomType.NORMAL) {
-            if (enemies.size() < 6 || enemies.size() > 7) {
+            if (enemies.size() < 6 || enemies.size() > 9) {
                 throw new IllegalArgumentException(
-                    "Normal room '" + id + "' must have 6 or 7 enemies, found: " + enemies.size());
+                        "Normal room '" + id + "' must have 6 to 9 enemies, found: " + enemies.size());
             }
         } else if (type == RoomType.BOSS) {
             if (enemies.size() != 1 || !enemies.get(0).isBoss()) {
                 throw new IllegalArgumentException(
-                    "Boss room '" + id + "' must have exactly 1 BOSS enemy.");
+                        "Boss room '" + id + "' must have exactly 1 BOSS enemy.");
             }
         }
     }

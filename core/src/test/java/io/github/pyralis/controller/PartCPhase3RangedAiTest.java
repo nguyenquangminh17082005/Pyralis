@@ -27,12 +27,11 @@ class PartCPhase3RangedAiTest {
 
         for (String id : List.of("cinder_archer", "lost_acolyte")) {
             EnemyDefinition def = EnemyDefinition.byId(id);
-            Vector2 start = new Vector2(6.0f, 5.5f); // cách 1.5 tile (< preferredMinRange 4.0) và phía sau hoàn toàn trống
+            Vector2 start = new Vector2(6.0f, 5.5f);
             EnemyCombatEntity mob = EntityFactory.createEnemy(11, id, 1, start.x, start.y);
             MobController controller = new MobController(mob);
             ShotRecorder sink = new ShotRecorder();
 
-            // Chạy 3.2s (~2 nhịp bắn)
             int ticks = Math.round(3.2f / DT);
             for (int i = 0; i < ticks; i++) {
                 controller.update(DT, player, List.of(mob), open, sink);
@@ -56,7 +55,7 @@ class PartCPhase3RangedAiTest {
 
         for (String id : List.of("cinder_archer", "lost_acolyte")) {
             EnemyDefinition def = EnemyDefinition.byId(id);
-            float startX = player.x + def.attackRange() + 0.15f; // ngay sát mép ngoài tầm bắn
+            float startX = player.x + def.attackRange() + 0.15f;
             EnemyCombatEntity mob = EntityFactory.createEnemy(12, id, 1, startX, 5.5f);
             MobController controller = new MobController(mob);
             ShotRecorder sink = new ShotRecorder();
@@ -65,7 +64,6 @@ class PartCPhase3RangedAiTest {
             int directionFlips = 0;
             int lastDir = 0;
 
-            // Chạy 4.0s: đuổi qua biên tầm, ổn định trong vùng hysteresis và bắn >= 2 phát liên tiếp
             int ticks = Math.round(4.0f / DT);
             for (int i = 0; i < ticks; i++) {
                 controller.update(DT, player, List.of(mob), open, sink);
@@ -93,13 +91,13 @@ class PartCPhase3RangedAiTest {
             @Override public int getHeightInTiles() { return 12; }
             @Override public boolean isTileBlocked(int tileX, int tileY) {
                 if (tileX <= 0 || tileX >= 15 || tileY <= 0 || tileY >= 11) return true;
-                return tileX == 6 && tileY >= 4 && tileY <= 6; // bức tường ngắn che giữa player và mob
+                return tileX == 6 && tileY >= 4 && tileY <= 6;
             }
         };
 
         Vector2 player = new Vector2(4.5f, 5.5f);
         for (String id : List.of("cinder_archer", "lost_acolyte")) {
-            EnemyCombatEntity mob = EntityFactory.createEnemy(13, id, 1, 8.5f, 5.5f); // cách 4 tile nhưng bị tường che
+            EnemyCombatEntity mob = EntityFactory.createEnemy(13, id, 1, 8.5f, 5.5f);
             MobController controller = new MobController(mob);
             ShotRecorder sink = new ShotRecorder();
 
@@ -120,8 +118,7 @@ class PartCPhase3RangedAiTest {
     }
 
     @Test
-    void benchmarkRoomsKeepPhase3BaseEnemyStatsAndValidDeterministicSpawns() {
-        // C3.2: chưa tăng HP hoặc số quái trong Phase 3
+    void benchmarkRoomsKeepBaseEnemyDefinitionsAndPhase4DeterministicSpawns() {
         assertEquals(45, EnemyDefinition.ASH_SOLDIER.baseHp());
         assertEquals(35, EnemyDefinition.CINDER_ARCHER.baseHp());
         assertEquals(40, EnemyDefinition.LOST_ACOLYTE.baseHp());
@@ -129,7 +126,6 @@ class PartCPhase3RangedAiTest {
         assertEquals(650, EnemyDefinition.PRIEST_BOSS.baseHp());
         assertEquals(900, EnemyDefinition.OLD_KING_BOSS.baseHp());
 
-        // Kiểm tra toàn bộ phòng chuẩn của 3 chapter đều có đủ marker cố định (không random spawn)
         for (int chapter = 1; chapter <= 3; chapter++) {
             int chapterNormalMobs = 0;
             for (int roomIdx = 1; roomIdx <= 4; roomIdx++) {
@@ -140,7 +136,13 @@ class PartCPhase3RangedAiTest {
                         "Thieu marker spawn o " + def.id());
                 if (roomIdx < 4) chapterNormalMobs += def.enemies().size();
             }
-            assertEquals(20, chapterNormalMobs, "Moi chapter Phase 3 van giu dung 20 mob thuong");
+            int expectedChapterMobs = switch (chapter) {
+                case 1 -> 22;
+                case 2 -> 23;
+                default -> 25;
+            };
+            assertEquals(expectedChapterMobs, chapterNormalMobs,
+                    "Chapter " + chapter + " Phase 4 phai co dung " + expectedChapterMobs + " mob thuong");
         }
     }
 
