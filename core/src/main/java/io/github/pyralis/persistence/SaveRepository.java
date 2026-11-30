@@ -1,17 +1,29 @@
 package io.github.pyralis.persistence;
 
 import com.badlogic.gdx.utils.Json;
+import com.badlogic.gdx.utils.JsonReader;
+import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.JsonWriter;
 import io.github.pyralis.persistence.SaveDtos.CheckpointDto;
 import io.github.pyralis.persistence.SaveDtos.ProfileDto;
+import io.github.pyralis.persistence.SaveDtos.RanksDto;
 import io.github.pyralis.persistence.SaveDtos.SaveFileDto;
+import io.github.pyralis.persistence.SaveDtos.SeenStoriesDto;
 
 import java.io.IOException;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 public class SaveRepository {
     private static final String MAIN_FILE = "save.json";
@@ -25,11 +37,56 @@ public class SaveRepository {
         this(resolveDefaultSaveDir());
     }
 
+    @SuppressWarnings({"rawtypes", "unchecked"})
     public SaveRepository(Path customSaveDir) {
         this.saveDir = customSaveDir;
-        this.json = new Json();
+        this.json = new Json() {
+            @Override
+            protected Object newInstance(Class type) {
+                if (type == Map.class) {
+                    return new LinkedHashMap<>();
+                }
+                if (type == Set.class) {
+                    return new LinkedHashSet<>();
+                }
+                return super.newInstance(type);
+            }
+        };
         this.json.setOutputType(JsonWriter.OutputType.json);
         this.json.setUsePrototypes(false);
+        this.json.setElementType(ProfileDto.class, "upgrades", RanksDto.class);
+        this.json.setElementType(ProfileDto.class, "unlockedStoryIds", String.class);
+        this.json.setElementType(SeenStoriesDto.class, "fighter", String.class);
+        this.json.setElementType(SeenStoriesDto.class, "mage", String.class);
+        this.json.setElementType(CheckpointDto.class, "clearedNormalRoomIds", String.class);
+        this.json.setElementType(CheckpointDto.class, "shopStock", Integer.class);
+        this.json.setSerializer(Set.class, new Json.Serializer<Set>() {
+            @Override
+            public void write(Json json, Set object, Class knownType) {
+                json.writeArrayStart();
+                if (object != null) {
+                    for (Object item : object) {
+                        json.writeValue(item);
+                    }
+                }
+                json.writeArrayEnd();
+            }
+
+            @Override
+            public Set read(Json json, JsonValue jsonData, Class type) {
+                if (jsonData == null || jsonData.isNull()) {
+                    return null;
+                }
+                Set<Object> result = new LinkedHashSet<>();
+                JsonValue items = (jsonData.isObject() && jsonData.has("items")) ? jsonData.get("items") : jsonData;
+                if (items != null) {
+                    for (JsonValue child = items.child; child != null; child = child.next) {
+                        result.add(json.readValue(String.class, child));
+                    }
+                }
+                return result;
+            }
+        });
     }
 
     public static Path resolveDefaultSaveDir() {
@@ -47,47 +104,76 @@ public class SaveRepository {
 
     public synchronized SaveResult saveProfileOnly(ProfileDto updatedProfile) {
         LoadResult current = load();
-        if (current.data() == null) return new SaveResult(false, "LOAD_FAILED", current.messageVi());
-        CheckpointDto existingCheckpoint = (current.data() != null) ? current.data().checkpoint : null;
+        if (current.data() == null) {
+            return new SaveResult(false, "LOAD_FAILED", current.messageVi());
+        }
+        CheckpointDto existingCheckpoint = current.data().checkpoint;
         SaveFileDto payload = new SaveFileDto(updatedProfile, existingCheckpoint);
         return writeSaveAtomic(payload);
     }
 
     private SaveResult writeSaveAtomic(SaveFileDto payload) {
+        Path tempPath = saveDir.resolve(TEMP_FILE);
         try {
             validateDto(payload);
             Files.createDirectories(saveDir);
 
             Path mainPath = saveDir.resolve(MAIN_FILE);
-            Path tempPath = saveDir.resolve(TEMP_FILE);
             Path backupPath = saveDir.resolve(BACKUP_FILE);
 
             String serialized = json.prettyPrint(payload);
             Files.writeString(tempPath, serialized, StandardCharsets.UTF_8);
-            try (var channel = java.nio.channels.FileChannel.open(tempPath, java.nio.file.StandardOpenOption.WRITE)) { channel.force(true); }
+            try (FileChannel channel = FileChannel.open(tempPath, StandardOpenOption.WRITE)) {
+                channel.force(true);
+            }
 
             SaveFileDto verified = readAndValidateFile(tempPath);
             if (verified == null) {
-                Files.deleteIfExists(tempPath);
+                if (Files.isRegularFile(tempPath)) {
+                    Files.deleteIfExists(tempPath);
+                }
                 return new SaveResult(false, "VERIFY_FAILED", "Không thể xác thực file lưu tạm.");
             }
 
             if (Files.exists(mainPath)) {
-                boolean validMain;
-                try { readAndValidateFile(mainPath); validMain = true; }
-                catch (Exception invalidMain) { validMain = false; }
-                if (validMain) Files.copy(mainPath, backupPath, StandardCopyOption.REPLACE_EXISTING);
+                boolean mainValid;
+                try {
+                    readAndValidateFile(mainPath);
+                    mainValid = true;
+                } catch (Exception ignored) {
+                    mainValid = false;
+                }
+                if (mainValid) {
+                    Files.copy(mainPath, backupPath, StandardCopyOption.REPLACE_EXISTING);
+                }
             }
 
             try {
                 Files.move(tempPath, mainPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (java.nio.file.AtomicMoveNotSupportedException atomicUnsupported) {
-                return new SaveResult(false, "ATOMIC_UNSUPPORTED", "Ổ lưu không hỗ trợ thay file nguyên tử. File cũ được giữ nguyên.");
+            } catch (AtomicMoveNotSupportedException unsupported) {
+                if (Files.isRegularFile(tempPath)) {
+                    Files.deleteIfExists(tempPath);
+                }
+                return new SaveResult(
+                    false,
+                    "ATOMIC_UNSUPPORTED",
+                    "Ổ lưu không hỗ trợ thay file nguyên tử. File cũ được giữ nguyên."
+                );
             }
 
             return new SaveResult(true, "OK", "Đã lưu tiến trình thành công.");
         } catch (Exception e) {
-            return new SaveResult(false, "IO_ERROR", "Không thể lưu. Dữ liệu cũ được giữ nguyên. Vui lòng thử lại.");
+            try {
+                if (Files.isRegularFile(tempPath)) {
+                    Files.deleteIfExists(tempPath);
+                }
+            } catch (IOException ignored) {
+            }
+            return new SaveResult(
+                false,
+                "IO_ERROR",
+                "Không thể lưu. Dữ liệu cũ được giữ nguyên. Vui lòng thử lại."
+            );
         }
     }
 
@@ -106,8 +192,13 @@ public class SaveRepository {
         try {
             SaveFileDto data = readAndValidateFile(mainPath);
             return new LoadResult(LoadStatus.LOADED_MAIN, data, "Tải dữ liệu thành công.");
+        } catch (UnsupportedVersionException versionError) {
+            return new LoadResult(
+                LoadStatus.CORRUPTED_UNRECOVERABLE,
+                null,
+                "File lưu từ phiên bản game khác. Dữ liệu được giữ nguyên."
+            );
         } catch (Exception mainError) {
-            if (mainError instanceof UnsupportedVersionException) return new LoadResult(LoadStatus.CORRUPTED_UNRECOVERABLE, null, "File lưu từ phiên bản game khác. Dữ liệu được giữ nguyên.");
             if (Files.exists(backupPath)) {
                 try {
                     SaveFileDto backupData = readAndValidateFile(backupPath);
@@ -137,22 +228,36 @@ public class SaveRepository {
         if (content == null || content.isBlank()) {
             throw new IllegalArgumentException("Empty save file.");
         }
-        var tree = new com.badlogic.gdx.utils.JsonReader().parse(content);
-        int version = tree.getInt("schemaVersion", 1);
-        if (version < 1 || version > SaveDtos.CURRENT_SCHEMA_VERSION) throw new UnsupportedVersionException();
-        if (version == 2) {
-            var profileTree = tree.get("profile");
-            if (profileTree == null || !profileTree.has("soulBalance") || !profileTree.has("upgrades"))
+
+        JsonValue root = new JsonReader().parse(content);
+        int rawVersion = root.getInt("schemaVersion", 1);
+        if (rawVersion < 1 || rawVersion > SaveDtos.CURRENT_SCHEMA_VERSION) {
+            throw new UnsupportedVersionException();
+        }
+
+        if (rawVersion >= 2) {
+            JsonValue profileNode = root.get("profile");
+            if (profileNode == null || !profileNode.has("soulBalance") || !profileNode.has("upgrades")) {
                 throw new IllegalArgumentException("Incomplete schema 2 profile");
-            for (String character : java.util.List.of("fighter", "mage")) {
-                var ranksTree = profileTree.get("upgrades").get(character);
-                if (ranksTree == null || !ranksTree.has("hp") || !ranksTree.has("power")
-                        || !ranksTree.has("mana") || !ranksTree.has("skillDamage"))
+            }
+            JsonValue upgradesNode = profileNode.get("upgrades");
+            for (String cls : List.of("fighter", "mage")) {
+                JsonValue rankNode = upgradesNode.get(cls);
+                if (rankNode == null || !rankNode.has("hp") || !rankNode.has("power")
+                    || !rankNode.has("mana") || !rankNode.has("skillDamage")) {
                     throw new IllegalArgumentException("Incomplete schema 2 ranks");
+                }
+            }
+            if (rawVersion >= 3) {
+                JsonValue seenNode = profileNode.get("seenStoriesByClass");
+                if (seenNode == null || !seenNode.has("fighter") || !seenNode.has("mage")) {
+                    throw new IllegalArgumentException("Incomplete schema 3 seenStoriesByClass");
+                }
             }
         }
+
         SaveFileDto dto = json.fromJson(SaveFileDto.class, content);
-        dto.schemaVersion = version;
+        dto.schemaVersion = rawVersion;
         SaveValidation.migrate(dto);
         validateDto(dto);
         return dto;
@@ -162,7 +267,7 @@ public class SaveRepository {
         SaveValidation.validate(dto);
     }
 
-    private static final class UnsupportedVersionException extends IllegalArgumentException {}
+    private static final class UnsupportedVersionException extends RuntimeException {}
 
     public enum LoadStatus {
         LOADED_MAIN,

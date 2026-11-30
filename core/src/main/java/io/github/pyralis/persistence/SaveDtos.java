@@ -1,12 +1,16 @@
 package io.github.pyralis.persistence;
 
+import io.github.pyralis.economy.EconomyCatalog.Track;
+
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 public final class SaveDtos {
-    public static final int CURRENT_SCHEMA_VERSION = 2;
+    public static final int CURRENT_SCHEMA_VERSION = 3;
 
     private SaveDtos() {}
 
@@ -24,39 +28,144 @@ public final class SaveDtos {
         }
     }
 
-    public static class ProfileDto {
-        public int soulBalance;
-        public Map<String, RanksDto> upgrades = new LinkedHashMap<>(Map.of("fighter", new RanksDto(), "mage", new RanksDto()));
-        public Set<String> unlockedStoryIds = new LinkedHashSet<>();
-        public boolean completedGame = false;
+    public static class RanksDto {
+        public int hp;
+        public int power;
+        public int mana;
+        public int skillDamage;
 
-        public ProfileDto() {}
+        public RanksDto() {}
 
-        public ProfileDto deepCopy() {
-            ProfileDto copy = new ProfileDto();
-            if (this.unlockedStoryIds != null) {
-                copy.unlockedStoryIds.addAll(this.unlockedStoryIds);
+        public int rank(Track track) {
+            return switch (Objects.requireNonNull(track)) {
+                case HP -> hp;
+                case POWER -> power;
+                case MANA -> mana;
+                case SKILL_DAMAGE -> skillDamage;
+            };
+        }
+
+        public void increment(Track track) {
+            switch (Objects.requireNonNull(track)) {
+                case HP -> hp++;
+                case POWER -> power++;
+                case MANA -> mana++;
+                case SKILL_DAMAGE -> skillDamage++;
             }
-            copy.completedGame = this.completedGame;
-            copy.soulBalance = soulBalance;
-            copy.upgrades.clear();
-            upgrades.forEach((key, ranks) -> copy.upgrades.put(key, ranks.deepCopy()));
+        }
+
+        public RanksDto deepCopy() {
+            RanksDto copy = new RanksDto();
+            copy.hp = this.hp;
+            copy.power = this.power;
+            copy.mana = this.mana;
+            copy.skillDamage = this.skillDamage;
             return copy;
         }
     }
 
-    public static class RanksDto {
-        public int hp, power, mana, skillDamage;
-        public int rank(io.github.pyralis.economy.EconomyCatalog.Track track) {
-            return switch (track) { case HP -> hp; case POWER -> power; case MANA -> mana; case SKILL_DAMAGE -> skillDamage; };
+    /**
+     * D4.1: Tap ky uc da xem rieng cho tung class (fighter/mage).
+     * Tach biet voi unlockedStoryIds (Nhat ky chung).
+     */
+    public static class SeenStoriesDto {
+        public Set<String> fighter = new LinkedHashSet<>();
+        public Set<String> mage = new LinkedHashSet<>();
+
+        public SeenStoriesDto() {}
+
+        public Set<String> forClass(String characterId) {
+            if ("fighter".equals(characterId)) {
+                if (fighter == null) fighter = new LinkedHashSet<>();
+                return fighter;
+            }
+            if ("mage".equals(characterId)) {
+                if (mage == null) mage = new LinkedHashSet<>();
+                return mage;
+            }
+            throw new IllegalArgumentException("Unknown character class: " + characterId);
         }
-        public void increment(io.github.pyralis.economy.EconomyCatalog.Track track) {
-            switch (track) { case HP -> hp++; case POWER -> power++; case MANA -> mana++; case SKILL_DAMAGE -> skillDamage++; }
+
+        public boolean hasSeen(String characterId, String storyId) {
+            return storyId != null && forClass(characterId).contains(storyId);
         }
-        public RanksDto deepCopy() {
-            RanksDto result = new RanksDto();
-            result.hp = hp; result.power = power; result.mana = mana; result.skillDamage = skillDamage;
-            return result;
+
+        public boolean markSeen(String characterId, String storyId) {
+            return forClass(characterId).add(Objects.requireNonNull(storyId, "storyId cannot be null"));
+        }
+
+        public void mergeFrom(SeenStoriesDto other) {
+            if (other == null) return;
+            if (other.fighter != null) forClass("fighter").addAll(other.fighter);
+            if (other.mage != null) forClass("mage").addAll(other.mage);
+        }
+
+        public SeenStoriesDto deepCopy() {
+            SeenStoriesDto copy = new SeenStoriesDto();
+            if (this.fighter != null) copy.fighter.addAll(this.fighter);
+            if (this.mage != null) copy.mage.addAll(this.mage);
+            return copy;
+        }
+    }
+
+    public static class ProfileDto {
+        public int soulBalance = 0;
+        public Map<String, RanksDto> upgrades = new LinkedHashMap<>();
+        public Set<String> unlockedStoryIds = new LinkedHashSet<>();
+        public SeenStoriesDto seenStoriesByClass = new SeenStoriesDto();
+        public boolean completedGame = false;
+
+        public ProfileDto() {
+            upgrades.put("fighter", new RanksDto());
+            upgrades.put("mage", new RanksDto());
+        }
+
+        public boolean hasSeenStory(String characterId, String storyId) {
+            if (seenStoriesByClass == null) {
+                seenStoriesByClass = new SeenStoriesDto();
+            }
+            return seenStoriesByClass.hasSeen(characterId, storyId);
+        }
+
+        public boolean markStorySeen(String characterId, String storyId) {
+            if (seenStoriesByClass == null) {
+                seenStoriesByClass = new SeenStoriesDto();
+            }
+            return seenStoriesByClass.markSeen(characterId, storyId);
+        }
+
+        public Set<String> seenStoriesFor(String characterId) {
+            if (seenStoriesByClass == null) {
+                seenStoriesByClass = new SeenStoriesDto();
+            }
+            return Collections.unmodifiableSet(seenStoriesByClass.forClass(characterId));
+        }
+
+        public void mergeSeenStoriesFrom(ProfileDto other) {
+            if (other == null || other.seenStoriesByClass == null) return;
+            if (seenStoriesByClass == null) {
+                seenStoriesByClass = new SeenStoriesDto();
+            }
+            seenStoriesByClass.mergeFrom(other.seenStoriesByClass);
+        }
+
+        public ProfileDto deepCopy() {
+            ProfileDto copy = new ProfileDto();
+            copy.soulBalance = this.soulBalance;
+            copy.upgrades.clear();
+            if (this.upgrades != null) {
+                this.upgrades.forEach((k, v) -> copy.upgrades.put(k, v != null ? v.deepCopy() : new RanksDto()));
+            }
+            copy.upgrades.putIfAbsent("fighter", new RanksDto());
+            copy.upgrades.putIfAbsent("mage", new RanksDto());
+            if (this.unlockedStoryIds != null) {
+                copy.unlockedStoryIds.addAll(this.unlockedStoryIds);
+            }
+            copy.seenStoriesByClass = this.seenStoriesByClass != null
+                ? this.seenStoriesByClass.deepCopy()
+                : new SeenStoriesDto();
+            copy.completedGame = this.completedGame;
+            return copy;
         }
     }
 
