@@ -16,7 +16,9 @@ import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -87,11 +89,13 @@ public final class TiledRoomLoader {
                 "portal_spawn", unitScale);
         Map<String, WorldPoint> enemySpawns = namedSpawns(
                 map.getLayers().get("enemy_spawns"), unitScale);
+        List<HazardZone> hazards = readHazards(
+                map.getLayers().get("hazards"), unitScale);
 
         applyNearestFiltering(map);
         OrthogonalTiledMapRenderer renderer = new OrthogonalTiledMapRenderer(map, unitScale);
         return new TiledRoom(map, renderer, GridCollisionWorld.fromLayer(walls),
-                width, height, playerSpawn, enemySpawns, portalSpawn);
+                width, height, playerSpawn, enemySpawns, portalSpawn, hazards);
     }
 
     private static void applyChapterDecorations(TiledMap map, TiledMapTileLayer decoration, int chapterNumber) {
@@ -154,6 +158,33 @@ public final class TiledRoomLoader {
             }
         }
         return spawns;
+    }
+
+    private static List<HazardZone> readHazards(MapLayer layer, float unitScale) {
+        if (layer == null || layer.getObjects().getCount() == 0) {
+            return List.of();
+        }
+        List<HazardZone> hazards = new ArrayList<>();
+        for (int index = 0; index < layer.getObjects().getCount(); index++) {
+            MapObject object = layer.getObjects().get(index);
+            if (!(object instanceof RectangleMapObject rectangleObject)) {
+                throw new IllegalArgumentException("Hazard objects must be rectangles.");
+            }
+            Rectangle rectangle = rectangleObject.getRectangle();
+            if (rectangle.width <= 0f || rectangle.height <= 0f) {
+                throw new IllegalArgumentException("Hazard rectangles must have positive dimensions.");
+            }
+            String name = object.getName();
+            String id = (name == null || name.isBlank()) ? "hazard-" + (index + 1) : name;
+            hazards.add(new HazardZone(
+                    id,
+                    rectangle.x * unitScale,
+                    rectangle.y * unitScale,
+                    rectangle.width * unitScale,
+                    rectangle.height * unitScale
+            ));
+        }
+        return List.copyOf(hazards);
     }
 
     private static WorldPoint pointFrom(MapObject object, float unitScale) {
