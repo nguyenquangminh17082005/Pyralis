@@ -70,14 +70,17 @@
 </data></layer>
 <objectgroup name="player_spawn"><object id="1" name="player-start" x="104" y="296" width="16" height="16"/>
 </objectgroup>
-<objectgroup name="enemy_spawns"><object id="2" name="enemy-01" x="360" y="296" width="16" height="16"/>
-<object id="3" name="enemy-02" x="488" y="200" width="16" height="16"/>
-<object id="4" name="enemy-03" x="648" y="264" width="16" height="16"/>
-<object id="5" name="enemy-04" x="872" y="136" width="16" height="16"/>
-<object id="6" name="enemy-05" x="360" y="456" width="16" height="16"/>
-<object id="7" name="enemy-06" x="552" y="392" width="16" height="16"/>
-<object id="8" name="enemy-07" x="872" y="456" width="16" height="16"/>
-</objectgroup>
+<objectgroup name="enemy_spawns">
+  <object id="101" name="enemy-01" x="352.0" y="256.0" width="32" height="32"/>
+  <object id="102" name="enemy-02" x="416.0" y="224.0" width="32" height="32"/>
+  <object id="103" name="enemy-03" x="480.0" y="384.0" width="32" height="32"/>
+  <object id="104" name="enemy-04" x="544.0" y="352.0" width="32" height="32"/>
+  <object id="105" name="enemy-05" x="832.0" y="192.0" width="32" height="32"/>
+  <object id="106" name="enemy-06" x="896.0" y="160.0" width="32" height="32"/>
+  <object id="107" name="enemy-07" x="416.0" y="288.0" width="32" height="32"/>
+  <object id="108" name="enemy-08" x="544.0" y="416.0" width="32" height="32"/>
+  <object id="109" name="enemy-09" x="832.0" y="128.0" width="32" height="32"/>
+ </objectgroup>
 <objectgroup name="portal_spawn"><object id="20" name="portal" x="904" y="296" width="16" height="16"/>
 </objectgroup>
 </map>
