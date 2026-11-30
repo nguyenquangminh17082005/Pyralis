@@ -3,6 +3,7 @@ package io.github.pyralis.world;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -16,10 +17,19 @@ public final class TiledRoom implements AutoCloseable {
     private final WorldPoint playerSpawn;
     private final Map<String, WorldPoint> enemySpawns;
     private final WorldPoint portalSpawn;
+    private final List<HazardZone> hazards;
 
     TiledRoom(TiledMap map, OrthogonalTiledMapRenderer renderer, CollisionWorld collisionWorld,
               int widthTiles, int heightTiles, WorldPoint playerSpawn,
               Map<String, WorldPoint> enemySpawns, WorldPoint portalSpawn) {
+        this(map, renderer, collisionWorld, widthTiles, heightTiles,
+                playerSpawn, enemySpawns, portalSpawn, List.of());
+    }
+
+    TiledRoom(TiledMap map, OrthogonalTiledMapRenderer renderer, CollisionWorld collisionWorld,
+              int widthTiles, int heightTiles, WorldPoint playerSpawn,
+              Map<String, WorldPoint> enemySpawns, WorldPoint portalSpawn,
+              List<HazardZone> hazards) {
         this.map = Objects.requireNonNull(map, "map");
         this.renderer = Objects.requireNonNull(renderer, "renderer");
         this.collisionWorld = Objects.requireNonNull(collisionWorld, "collisionWorld");
@@ -28,6 +38,7 @@ public final class TiledRoom implements AutoCloseable {
         this.playerSpawn = Objects.requireNonNull(playerSpawn, "playerSpawn");
         this.enemySpawns = Map.copyOf(enemySpawns);
         this.portalSpawn = Objects.requireNonNull(portalSpawn, "portalSpawn");
+        this.hazards = hazards == null ? List.of() : List.copyOf(hazards);
     }
 
     public void render(OrthographicCamera camera) {
@@ -40,7 +51,7 @@ public final class TiledRoom implements AutoCloseable {
     }
 
     public RoomGeometry geometry() {
-        return new RoomGeometry(collisionWorld, playerSpawn, enemySpawns, portalSpawn);
+        return new RoomGeometry(collisionWorld, playerSpawn, enemySpawns, portalSpawn, hazards);
     }
 
     public int widthTiles() {
@@ -61,6 +72,10 @@ public final class TiledRoom implements AutoCloseable {
 
     public WorldPoint portalSpawn() {
         return portalSpawn;
+    }
+
+    public List<HazardZone> hazards() {
+        return hazards;
     }
 
     @Override

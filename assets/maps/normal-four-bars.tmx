@@ -83,4 +83,7 @@
  </objectgroup>
 <objectgroup name="portal_spawn"><object id="20" name="portal" x="904" y="296" width="16" height="16"/>
 </objectgroup>
+ <objectgroup name="hazards">
+  <object id="110" name="hazard-01" x="480.0" y="192.0" width="128" height="128"/>
+ </objectgroup>
 </map>

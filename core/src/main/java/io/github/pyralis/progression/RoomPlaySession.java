@@ -16,6 +16,8 @@ import java.util.List;
 
 /** Connects existing B entities, C spawning and D room/portal state without a second wallet. */
 public final class RoomPlaySession implements AutoCloseable {
+    /** Phase 5 A5.1: chỉ thử nghiệm bẫy 4x4 trên 1 phòng thường C2 (c2_r2). */
+    public static final String PHASE5_HAZARD_ROOM_ID = "c2_r2";
     private final CampaignSession campaign;
     private final RoomDefinition definition;
     private final RoomGeometry geometry;
@@ -28,7 +30,9 @@ public final class RoomPlaySession implements AutoCloseable {
     private final io.github.pyralis.combat.RoomCombatRuntime combat;
     private float simulationTime;
     private boolean gameplayBlocked;
-
+    public List<io.github.pyralis.world.HazardZone> activeHazards() {
+        return PHASE5_HAZARD_ROOM_ID.equals(definition.id()) ? geometry.hazards() : List.of();
+    }
     public RoomPlaySession(CampaignSession campaign, RoomDefinition definition,
                            RoomGeometry geometry, VitalsDto entryVitals) {
         this(campaign, definition, geometry, entryVitals, null);
