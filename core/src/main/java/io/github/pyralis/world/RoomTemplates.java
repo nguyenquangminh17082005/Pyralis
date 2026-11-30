@@ -25,10 +25,17 @@ public final class RoomTemplates {
             line(walls, 7, 7, 7, 12); line(walls, 24, 7, 24, 12);
         }
         return new RoomTemplate(id, 32, 20, walls, new WorldPoint(3.5f, 10.5f),
-                List.of(new WorldPoint(11.5f, 10.5f), new WorldPoint(15.5f, 13.5f),
-                        new WorldPoint(20.5f, 11.5f), new WorldPoint(27.5f, 15.5f),
-                        new WorldPoint(11.5f, 5.5f), new WorldPoint(17.5f, 7.5f),
-                        new WorldPoint(27.5f, 5.5f)), new WorldPoint(28.5f, 10.5f));
+                List.of(
+                        new WorldPoint(11.5f, 11.5f), // enemy-01 (Cluster 1)
+                        new WorldPoint(13.5f, 12.5f), // enemy-02 (Cluster 1)
+                        new WorldPoint(15.5f, 7.5f),  // enemy-03 (Cluster 2)
+                        new WorldPoint(17.5f, 8.5f),  // enemy-04 (Cluster 2)
+                        new WorldPoint(26.5f, 13.5f), // enemy-05 (Cluster 3)
+                        new WorldPoint(28.5f, 14.5f), // enemy-06 (Cluster 3)
+                        new WorldPoint(13.5f, 10.5f), // enemy-07 (Cluster 1)
+                        new WorldPoint(17.5f, 6.5f),  // enemy-08 (Cluster 2)
+                        new WorldPoint(26.5f, 15.5f)  // enemy-09 (Cluster 3)
+                ), new WorldPoint(28.5f, 10.5f));
     }
     private static RoomTemplate boss() {
         return new RoomTemplate("boss-open", 36, 24, boundary(36, 24),
