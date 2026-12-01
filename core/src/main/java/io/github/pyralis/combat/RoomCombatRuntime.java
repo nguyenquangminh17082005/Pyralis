@@ -17,6 +17,8 @@ import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
+import io.github.pyralis.controller.HazardStateView;
+import java.util.function.Supplier;
 
 /** Player commands, survival timers, room-owned C controllers and one ordered damage pass. */
 public final class RoomCombatRuntime implements CombatContext.Actions, AutoCloseable {
@@ -30,6 +32,8 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
     private final RoomProjectiles projectiles;
     private final PlayerBasicAttack basic;
     private final PlayerSurvival survival;
+    private final HazardZoneDamage hazardDamage;
+    private Supplier<List<HazardStateView>> hazardStates;
     private EnemyCombatRuntime enemiesAI;
     private final Skill skill;
     private final SkillDefinition skillDefinition;
@@ -53,6 +57,7 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
         entities.put(player.getId(), player); enemies.forEach(e -> entities.put(e.getId(), e));
         survival = new PlayerSurvival(player, collision);
         damage = new CombatSystem(random); damage.allowHit(survival::allowHit);
+        hazardDamage = new HazardZoneDamage(damage);
         damage.onHitResult((event, result) -> {
             survival.onHit(event);
             emit(CombatAudioEvent.Kind.HIT);
@@ -88,6 +93,17 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
     public void connectEnemies(List<io.github.pyralis.model.EnemyCombatEntity> enemies, io.github.pyralis.world.NavigationMap navigation) {
         if (enemiesAI != null || closed) throw new IllegalStateException("AI already connected/closed");
         enemiesAI = new EnemyCombatRuntime(player,enemies,navigation,collision,entities,damage,projectiles,()->++sequence,this::emit);
+    }
+    /** B5.1: Gắn nguồn trạng thái bẫy từ C5.1/D5.1 để tự kiểm tra mỗi combat tick. */
+    public void connectHazards(Supplier<List<HazardStateView>> hazardStates) {
+        if (closed) throw new IllegalStateException("Combat runtime already closed");
+        this.hazardStates = hazardStates;
+    }
+
+    /** B5.1: Cho phép kiểm tra và áp sát thương bẫy trực tiếp (dùng trong test đơn lẻ hoặc bước ghép). */
+    public void applyActiveHazards(Collection<HazardStateView> hazards) {
+        if (!available()) return;
+        hazardDamage.applyActiveHazards(hazards, time, List.of(player));
     }
 
     public List<EnemyStateView> enemyStates() { return enemiesAI == null ? List.of() : enemiesAI.views(); }
@@ -171,6 +187,7 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
         if (basic.update(time)) emit(CombatAudioEvent.Kind.MAGE_BOLT);
         if (enemiesAI != null) enemiesAI.update(previous,time);
         projectiles.update(previous, time);
+        if (hazardStates != null) hazardDamage.applyActiveHazards(hazardStates.get(), time, List.of(player));
         damage.processCombatTick(context(), entities);
         traces.removeIf(trace -> trace.expiresAt <= time);
     }
@@ -233,7 +250,7 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
     public RoomProjectiles.PoolStats poolStats() { return projectiles.stats(); }
     public List<Trace> traces() { return List.copyOf(traces); }
 
-    public void stop() { if (enemiesAI != null) enemiesAI.stop(); survival.stop(time); basic.cancel(); projectiles.clear(); damage.clear(); traces.clear(); visuals.clear(); }
+   public void stop() { if (enemiesAI != null) enemiesAI.stop(); hazardDamage.clear(); survival.stop(time); basic.cancel(); projectiles.clear(); damage.clear(); traces.clear(); visuals.clear(); }
 
     @Override public void close() {
         if (closed) return;
