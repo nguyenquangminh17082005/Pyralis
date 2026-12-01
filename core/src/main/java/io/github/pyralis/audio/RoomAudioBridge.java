@@ -26,6 +26,17 @@ public final class RoomAudioBridge {
         if (blocked || session.room().getState() != RoomState.ACTIVE || !session.room().getRoomInstanceId().equals(event.roomInstanceId())) return false;
         return audio.event(id("combat:" + event.eventId()), event.kind().cue());
     }
+    /** E5.1: Phát cue cảnh báo bẫy đúng 1 lần/lượt thay vì mỗi frame. */
+    public void hazardWarning(String hazardId, int cycleNumber) {
+        if (session.room().getState() != RoomState.ACTIVE) return;
+        audio.event(id("hazard:" + hazardId + ":" + cycleNumber + ":warn"), "boss-warning");
+    }
+
+    /** E5.1: Phát cue nổ/tác động bẫy đúng 1 lần/lượt. */
+    public void hazardActive(String hazardId, int cycleNumber) {
+        if (session.room().getState() != RoomState.ACTIVE) return;
+        audio.event(id("hazard:" + hazardId + ":" + cycleNumber + ":active"), "primordial-flame");
+    }
     public void outcome(boolean victory) { audio.event(id(victory ? "victory" : "defeat"), victory ? "victory" : "defeat"); }
     private String id(String event) { return session.room().getRoomInstanceId() + ":" + event; }
 }

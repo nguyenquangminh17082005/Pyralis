@@ -65,6 +65,20 @@ public final class GameScreen implements Screen {
         catch (RuntimeException error) { map.close(); throw error; }
         renderer = new RoomWorldRenderer();
         sound = new io.github.pyralis.audio.RoomAudioBridge(session, game.audio());
+        session.setHazardTriggerSink(new io.github.pyralis.controller.HazardTriggerSink() {
+            @Override
+            public void onWarningStarted(io.github.pyralis.world.HazardZone zone, int cycleNumber,
+                                         float warningDuration, float eventTime) {
+                sound.hazardWarning(zone.id(), cycleNumber);
+            }
+
+            @Override
+            public void onActiveStarted(io.github.pyralis.world.HazardZone zone, int cycleNumber,
+                                        long attackId, float activeDuration, int rawDamage,
+                                        io.github.pyralis.combat.DamageType damageType, float eventTime) {
+                sound.hazardActive(zone.id(), cycleNumber);
+            }
+        });
         camera.setMapBounds(map.widthTiles(), map.heightTiles()); follow();
         hud = new GameplayHud(game, session, this::onEscape, this::toggleAim);
         session.combat().setAudioEventListener(this::acceptCombatAudio);
