@@ -11,7 +11,7 @@ import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
-
+import io.github.pyralis.controller.HazardCycleController;
 /** One ordered damage pass, independent from screens and progression. */
 public final class CombatSystem {
     private record Hit(long attack, long target) {}
@@ -37,8 +37,12 @@ public final class CombatSystem {
                 .thenComparingLong(DamageEvent::getAttackerId).thenComparingLong(DamageEvent::getTargetId)
                 .thenComparingLong(DamageEvent::getAttackId));
         for (DamageEvent event : queue) {
-            CombatEntity attacker = entities.get(event.getAttackerId()), target = entities.get(event.getTargetId());
-            if (attacker == null || target == null || target.getVitals().isDead() || attacker.getTeam() == target.getTeam()) continue;
+            CombatEntity target = entities.get(event.getTargetId());
+            if (target == null || target.getVitals().isDead()) continue;
+            boolean environmental = event.getAttackerId() == HazardCycleController.ENVIRONMENTAL_SOURCE_ID;
+            CombatEntity attacker = environmental ? null : entities.get(event.getAttackerId());
+            if (!environmental && (attacker == null || attacker.getTeam() == target.getTeam())) continue;
+            if (environmental && Float.isNaN(event.rawDamage())) continue;
             if (event.getAttackId() != 0 && !applied.add(new Hit(event.getAttackId(), target.getId()))) continue;
             if (!hitAllowed.test(event, target)) continue;
             DamageResult result = Float.isNaN(event.rawDamage())
