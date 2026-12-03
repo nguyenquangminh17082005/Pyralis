@@ -66,10 +66,11 @@ class E2RoomIntegrationTest {
                 assertEquals(template.wall(x, y), Integer.parseInt(gids[(template.height() - 1 - y) * template.width() + x].trim()) != 0);
         }
     }
-    @Test void catalogSpawnsSixSevenSevenAndExactlyOneBossForEachChapter() {
+    @Test void catalogSpawnsCurrentClusterRosterAndExactlyOneBossForEachChapter() {
+        int[][] expectedCounts = {{7,7,8,1},{7,8,8,1},{8,8,9,1}};
         for (int chapter = 1; chapter <= 3; chapter++) for (int index = 1; index <= 4; index++) {
             var definition = RoomCatalog.room("c" + chapter + "_r" + index); definition.validate();
-            assertEquals(index == 1 ? 6 : index == 4 ? 1 : 7, definition.enemies().size());
+            assertEquals(expectedCounts[chapter-1][index-1], definition.enemies().size(), definition.id());
             assertTrue(java.nio.file.Files.exists(GameAssetDirectory.locate().resolve(definition.mapPath())));
         }
     }

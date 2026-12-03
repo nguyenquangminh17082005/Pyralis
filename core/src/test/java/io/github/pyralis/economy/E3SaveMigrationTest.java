@@ -28,12 +28,14 @@ class E3SaveMigrationTest {
         old.checkpoint.shopStock.remove("staff_diamond"); old.checkpoint.gold = 42;
         String original = serialize(old); Path file = directory.resolve("save.json"); Files.writeString(file, original);
         var repository = new SaveRepository(directory); var loaded = repository.load();
-        assertNotNull(loaded.data()); assertEquals(2, loaded.data().schemaVersion); assertEquals(0, loaded.data().profile.soulBalance);
+        assertNotNull(loaded.data()); assertEquals(3, loaded.data().schemaVersion); assertEquals(0, loaded.data().profile.soulBalance);
+        assertTrue(loaded.data().profile.seenStoriesByClass.fighter.isEmpty());
+        assertTrue(loaded.data().profile.seenStoriesByClass.mage.isEmpty());
         assertEquals("armor_bronze", loaded.data().checkpoint.armorId); assertEquals(42, loaded.data().checkpoint.gold);
         assertEquals(8, loaded.data().checkpoint.shopStock.size()); assertEquals(original, Files.readString(file));
         assertTrue(repository.saveCheckpoint(loaded.data().profile, loaded.data().checkpoint).success());
         assertEquals(original, Files.readString(directory.resolve("save.json.bak")));
-        assertEquals(2, repository.load().data().schemaVersion);
+        assertEquals(3, repository.load().data().schemaVersion);
     }
     @Test void unknownEquipmentRejectsContinueWithoutChangingFiles() throws Exception {
         var save = fixture(); save.schemaVersion = 1; save.checkpoint.weaponId = "unrecognized_staff";

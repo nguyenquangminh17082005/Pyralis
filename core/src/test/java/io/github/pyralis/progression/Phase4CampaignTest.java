@@ -15,6 +15,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class Phase4CampaignTest {
+    // Phase 4 approved roster: 22/23/25 normal mobs plus 10 Soul per chapter boss.
+    private static final int[] CHAPTER_SOULS = {0,32,33,35};
+    private static final int[] BANKED_SOULS = {0,32,65,100};
     @TempDir Path directory;
     private RoomPlaySession scene(CampaignSession campaign,VitalsDto vitals,CombatCarryover carry){
         var definition=RoomCatalog.room(campaign.getCurrentRoomId());var template=RoomTemplates.byId(definition.mapPath().replace("maps/","").replace(".tmx",""));
@@ -41,7 +44,7 @@ class Phase4CampaignTest {
                 try(var room=scene(campaign,vitals,carry)){
                     int entryGold=campaign.getGold(),entrySoul=campaign.getSoulsEarnedInChapter();String weapon=campaign.getWeaponId(),armor=campaign.getArmorId();
                     var bot=pilot(room);int ticks=0;while((room.room().getState()==RoomState.LOADING||room.room().getState()==RoomState.ACTIVE)&&ticks++<180*60)bot.step(room,1f/60f);
-                    System.out.println(kind+" "+room.definition().id()+" "+room.room().getState()+" hp="+room.player().getVitals().getHp()+" pot="+campaign.getHpPotions()+" t="+room.simulationTime()+" attacks="+bot.attacks+" skills="+bot.skills+" dash="+bot.dashes+" left="+room.room().getRemainingEnemyCount());
+                    System.out.println(kind+" "+room.definition().id()+" "+room.room().getState()+" hp="+room.player().getVitals().getHp()+" pot="+campaign.getHpPotions()+" t="+room.simulationTime()+" attacks="+bot.attacks+" skills="+bot.skills+" dash="+bot.dashes+" left="+room.room().getRemainingEnemyCount()+" weapon="+weapon+" armor="+armor);
                     if(room.room().getState()==RoomState.ACTIVE)System.out.println("STUCK player="+room.player().getPosition().getX()+","+room.player().getPosition().getY()+" enemies="+room.enemies().stream().filter(EnemyCombatEntity::isAlive).map(e->e.getDefinitionId()+"@"+e.getWorldPosition()+" hp="+e.getHp()).toList()+" ai="+room.combat().enemyStates());
                     assertTrue(room.room().getState()==RoomState.PORTAL_READY||room.room().getState()==RoomState.STORY,kind+" "+room.definition().id()+" "+room.room().getState()+" hp="+room.player().getVitals().getHp()+" left="+room.room().getRemainingEnemyCount());cleared++;
                     boolean boss=room.definition().type()==RoomType.BOSS;int count=room.definition().enemies().size();
@@ -51,10 +54,10 @@ class Phase4CampaignTest {
                     if(room.room().getState()==RoomState.STORY){
                         var story=new BossStoryService(campaign,room.room(),repository,StoryCatalog.load());var savePath=directory.resolve(kind).resolve("save.json");var block=directory.resolve(kind).resolve("save.json.tmp");
                         String before=java.nio.file.Files.readString(savePath);java.nio.file.Files.createDirectory(block);
-                        assertFalse(story.prepare().success());assertEquals(before,java.nio.file.Files.readString(savePath));assertEquals(30,campaign.getSoulsEarnedInChapter());java.nio.file.Files.delete(block);
-                        assertTrue(story.prepare().success());assertEquals((chapter-1)*30,repository.load().data().profile.soulBalance);assertTrue(repository.load().data().profile.unlockedStoryIds.contains(room.definition().bossStoryId()));
+                        assertFalse(story.prepare().success());assertEquals(before,java.nio.file.Files.readString(savePath));assertEquals(CHAPTER_SOULS[chapter],campaign.getSoulsEarnedInChapter());java.nio.file.Files.delete(block);
+                        assertTrue(story.prepare().success());assertEquals(BANKED_SOULS[chapter-1],repository.load().data().profile.soulBalance);assertTrue(repository.load().data().profile.unlockedStoryIds.contains(room.definition().bossStoryId()));
                         if(chapter==3){
-                            before=java.nio.file.Files.readString(savePath);java.nio.file.Files.createDirectory(block);assertFalse(story.finish().success());assertEquals(before,java.nio.file.Files.readString(savePath));assertEquals(RoomState.STORY,room.room().getState());assertEquals(30,campaign.getSoulsEarnedInChapter());java.nio.file.Files.delete(block);
+                            before=java.nio.file.Files.readString(savePath);java.nio.file.Files.createDirectory(block);assertFalse(story.finish().success());assertEquals(before,java.nio.file.Files.readString(savePath));assertEquals(RoomState.STORY,room.room().getState());assertEquals(CHAPTER_SOULS[chapter],campaign.getSoulsEarnedInChapter());java.nio.file.Files.delete(block);
                         }
                         assertTrue(story.finish().success());room.tick(0,Vector2.Zero);if(room.room().getState()==RoomState.VICTORY){assertFalse(story.finish().success());break;}
                     }
@@ -63,29 +66,29 @@ class Phase4CampaignTest {
                     var transactions=new CampaignTransactions(repository);
                     if(ctx.isCrossChapter()){
                         var savePath=directory.resolve(kind).resolve("save.json");var block=directory.resolve(kind).resolve("save.json.tmp");String before=java.nio.file.Files.readString(savePath);
-                        java.nio.file.Files.createDirectory(block);gold=campaign.getGold();assertFalse(transactions.advance(campaign,room.room(),ctx).success());assertEquals(before,java.nio.file.Files.readString(savePath));assertEquals(RoomState.PORTAL_READY,room.room().getState());assertEquals(gold,campaign.getGold());assertEquals(30,campaign.getSoulsEarnedInChapter());java.nio.file.Files.delete(block);
+                        java.nio.file.Files.createDirectory(block);gold=campaign.getGold();assertFalse(transactions.advance(campaign,room.room(),ctx).success());assertEquals(before,java.nio.file.Files.readString(savePath));assertEquals(RoomState.PORTAL_READY,room.room().getState());assertEquals(gold,campaign.getGold());assertEquals(CHAPTER_SOULS[chapter],campaign.getSoulsEarnedInChapter());java.nio.file.Files.delete(block);
                     }
                     assertTrue(transactions.advance(campaign,room.room(),ctx).success());assertFalse(transactions.advance(campaign,room.room(),ctx).success());
                     if(ctx.isCrossChapter()){
-                        assertEquals(chapter*30,repository.load().data().profile.soulBalance);assertEquals(0,campaign.getSoulsEarnedInChapter());assertFalse(campaign.isShopUnlocked());assertTrue(campaign.getClearedNormalRoomIds().isEmpty());
+                        assertEquals(BANKED_SOULS[chapter],repository.load().data().profile.soulBalance);assertEquals(0,campaign.getSoulsEarnedInChapter());assertFalse(campaign.isShopUnlocked());assertTrue(campaign.getClearedNormalRoomIds().isEmpty());
                         assertEquals(campaign.getWeaponId(),repository.load().data().checkpoint.weaponId);assertEquals(campaign.getGold(),repository.load().data().checkpoint.gold);
                         if(kind.equals("fighter")&&chapter==1){
                             var banked=repository.load().data().checkpoint.deepCopy();
                             try(var partial=scene(campaign,null,null)){
                                 var partialBot=pilot(partial);for(int i=0;i<60*60&&campaign.getSoulsEarnedInChapter()==0;i++)partialBot.step(partial,1f/60f);
                                 assertTrue(campaign.getSoulsEarnedInChapter()>0);for(int i=0;i<60*60&&partial.room().getState()!=RoomState.FAILED;i++)partial.tick(1f/60f,Vector2.Zero);
-                                assertEquals(RoomState.FAILED,partial.room().getState());campaign.retryChapter();assertEquals(banked.gold,campaign.getGold());assertEquals(banked.weaponId,campaign.getWeaponId());assertEquals(banked.hpPotions,campaign.getHpPotions());assertEquals(30,campaign.getProfileSnapshot().soulBalance);assertEquals(0,campaign.getSoulsEarnedInChapter());assertFalse(campaign.isShopUnlocked());
+                                assertEquals(RoomState.FAILED,partial.room().getState());campaign.retryChapter();assertEquals(banked.gold,campaign.getGold());assertEquals(banked.weaponId,campaign.getWeaponId());assertEquals(banked.hpPotions,campaign.getHpPotions());assertEquals(BANKED_SOULS[1],campaign.getProfileSnapshot().soulBalance);assertEquals(0,campaign.getSoulsEarnedInChapter());assertFalse(campaign.isShopUnlocked());
                             }
                         }
                     }
                 }
             }
-            assertEquals(12,cleared);assertTrue(repository.load().data().profile.completedGame);assertNull(repository.load().data().checkpoint);assertEquals(90,repository.load().data().profile.soulBalance);
+            assertEquals(12,cleared);assertTrue(repository.load().data().profile.completedGame);assertNull(repository.load().data().checkpoint);assertEquals(BANKED_SOULS[3],repository.load().data().profile.soulBalance);
             var savePath=directory.resolve(kind).resolve("save.json");String before=java.nio.file.Files.readString(savePath);
             var journal=new JournalService(repository,StoryCatalog.load());for(var entry:journal.snapshot().entries()){assertTrue(entry.unlocked());assertNotNull(journal.replay(entry.story().id()));}assertEquals(before,java.nio.file.Files.readString(savePath));
-            assertTrue(new UpgradeService(repository,()->true).purchase(kind,EconomyCatalog.Track.HP,0).success());assertEquals(80,repository.load().data().profile.soulBalance);
+            assertTrue(new UpgradeService(repository,()->true).purchase(kind,EconomyCatalog.Track.HP,0).success());assertEquals(90,repository.load().data().profile.soulBalance);
             var next=new CampaignSession(repository.load().data().profile);var newCp=next.startNewCampaign(kind,"chapter_1","c1_r1",kind.equals("mage")?"staff_bronze":"sword_bronze",MetaStats.fullVitals(kind,next.getProfileSnapshot()));assertTrue(repository.saveCheckpoint(next.getProfileSnapshot(),newCp).success());
-            var continued=new CampaignSession(repository.load().data().profile);continued.restoreFromCheckpoint(repository.load().data().checkpoint);continued.retryChapter();try(var fresh=scene(continued,null,null)){assertEquals((kind.equals("mage")?85:120)+5,fresh.player().getVitals().getHp());assertEquals(80,continued.getProfileSnapshot().soulBalance);assertEquals(0,continued.getGold());assertEquals(0,continued.getSoulsEarnedInChapter());}
+            var continued=new CampaignSession(repository.load().data().profile);continued.restoreFromCheckpoint(repository.load().data().checkpoint);continued.retryChapter();try(var fresh=scene(continued,null,null)){assertEquals((kind.equals("mage")?85:120)+5,fresh.player().getVitals().getHp());assertEquals(90,continued.getProfileSnapshot().soulBalance);assertEquals(0,continued.getGold());assertEquals(0,continued.getSoulsEarnedInChapter());}
         }
     }
     private RoomPlaySession winRoom(CampaignSession campaign,VitalsDto vitals,CombatCarryover carry){
@@ -98,9 +101,15 @@ class Phase4CampaignTest {
         try(var first=winRoom(c,null,null)){
             var vitals=first.currentVitals();var carry=first.combat().snapshot();assertTrue(new CampaignTransactions(saves).advance(c,first.room(),context(c,first,false)).success());
             try(var second=winRoom(c,vitals,carry)){
-                assertTrue(c.isShopUnlocked());var shop=new ShopService(c,second.room(),context(c,second,true));assertTrue(shop.open());assertTrue(shop.purchase("armor_silver",shop.revision()).success());assertEquals(4,c.getGold());assertEquals(13,c.getSoulsEarnedInChapter());
+                assertTrue(c.isShopUnlocked());var shop=new ShopService(c,second.room(),context(c,second,true));assertTrue(shop.open());assertTrue(shop.purchase("armor_silver",shop.revision()).success());assertEquals(12,c.getGold());assertEquals(14,c.getSoulsEarnedInChapter());
                 var nextVitals=second.currentVitals();var nextCarry=second.combat().snapshot();assertTrue(new CampaignTransactions(saves).advance(c,second.room(),context(c,second,true)).success());
                 try(var third=scene(c,nextVitals,nextCarry)){
+                    // Clustered spawns are now >8 tiles from entry, outside detection range.
+                    // Stand beside a real enemy so this is an AI-defeat fixture, not a safe idle fixture.
+                    var enemy=third.enemies().getFirst();
+                    third.player().getPosition().setX(enemy.getWorldPosition().x-1);
+                    third.player().getPosition().setY(enemy.getWorldPosition().y);
+                    assertFalse(third.geometry().collision().isBlocked(RoomPlaySession.hitbox(third.player())));
                     for(int i=0;i<60*60&&third.room().getState()!=RoomState.FAILED;i++)third.tick(1f/60f,Vector2.Zero);
                     assertEquals(RoomState.FAILED,third.room().getState());c.retryChapter();assertEquals("armor_bronze",c.getArmorId());assertEquals(0,c.getGold());assertEquals(0,c.getSoulsEarnedInChapter());assertFalse(c.isShopUnlocked());assertEquals(20,c.getProfileSnapshot().soulBalance);
                 }

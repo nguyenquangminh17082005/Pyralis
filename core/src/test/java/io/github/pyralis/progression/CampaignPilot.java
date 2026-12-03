@@ -34,7 +34,8 @@ public final class CampaignPilot {
         var states=combat.enemyStates();var move=choose(scene,target,live,states,shots,mage,dt);
         var vitals=player.getVitals();var stats=player.getBaseStats();
         if(vitals.getHp()<=stats.getMaxHp()*.65f&&stats.getMaxHp()-vitals.getHp()>=35&&PotionService.use(scene,true))potions++;
-        else if(vitals.getMana()<(mage?20:12)&&PotionService.use(scene,false))potions++;
+        else if(vitals.getMana()<(mage?SkillDefinition.PRIMORDIAL_FLAME.mana:SkillDefinition.ASH_CLEAVE.mana)
+                &&PotionService.use(scene,false))potions++;
         var dashThreat=states.stream().filter(s->s.telegraph()!=null&&s.telegraph().shape()==EnemyStateView.Shape.LINE
                         &&((s.telegraph().radius()>.5f&&s.progress()>=.94f&&position.dst2(s.telegraph().x(),s.telegraph().y())<36)
                         ||(!mage&&s.telegraph().radius()<=.5f&&s.progress()>=.92f&&position.dst2(s.telegraph().x(),s.telegraph().y())<8f)))
@@ -46,6 +47,16 @@ public final class CampaignPilot {
             var tangent=scene.geometry().collision().castSegment(position,new Vector2(position).mulAdd(left,1.2f),.3f).isEmpty()
                     ?left:new Vector2(left).scl(-1);
             if(combat.requestDash(tangent)==ActionResult.SUCCESS){dashes++;scene.tick(dt,tangent);return;}
+        }
+        // Boss fan/ring attacks also need an evasive dash; the old pilot only reacted to LINE warnings.
+        if(combat.dashRemaining()==0&&!combat.isInvulnerable())for(var shot:shots){
+            var velocity=velocities.get(shot.attackId());if(velocity==null||velocity.isZero())continue;
+            var relative=new Vector2(shot.x(),shot.y()).sub(position);
+            float impactTime=-relative.dot(velocity)/velocity.len2();
+            if(impactTime<0||impactTime>.1f||new Vector2(relative).mulAdd(velocity,impactTime).len()>shot.radius()+.3f)continue;
+            var evade=new Vector2(velocity).nor().rotate90(1);if(evade.dot(move)<0)evade.scl(-1);
+            if(scene.geometry().collision().castSegment(position,new Vector2(position).mulAdd(evade,1.62f),.3f).isPresent())evade.scl(-1);
+            if(combat.requestDash(evade)==ActionResult.SUCCESS){dashes++;scene.tick(dt,evade);return;}
         }
         boolean clear=scene.geometry().collision().castSegment(position,targetPos,mage?.18f:0).isEmpty();
         float distance=position.dst(targetPos);
@@ -65,9 +76,10 @@ public final class CampaignPilot {
             while(waypoint<route.size()&&position.dst2(route.get(waypoint))<.15f*.15f)waypoint++;
             if(waypoint<route.size())goal=route.get(waypoint);
         }
+        float runSpeed=player.getEffectiveStats().getTotalRunSpeed();
         Vector2 best=Vector2.Zero;float bestScore=-Float.MAX_VALUE;
         for(Vector2 direction:directions){
-            var candidate=new Vector2(direction).scl(3.5f*((blocked||distance>desired+1)?.08f:.22f)).add(position);
+            var candidate=new Vector2(direction).scl(runSpeed*((blocked||distance>desired+1)?.08f:.22f)).add(position);
             if(scene.geometry().collision().castSegment(position,candidate,.3f).isPresent())continue;
             float targetDistance=candidate.dst(targetPos);float score=-Math.abs(targetDistance-desired)*2;
             if(blocked||distance>desired+1)score=-candidate.dst(goal)*5;
@@ -90,7 +102,7 @@ public final class CampaignPilot {
             for(var shot:shots){
                 var relative=new Vector2(shot.x(),shot.y()).sub(position);var velocity=velocities.get(shot.attackId());
                 if(velocity==null){if(candidate.dst2(shot.x(),shot.y())<.7f*.7f)score-=40;continue;}
-                var relativeVelocity=new Vector2(velocity).mulAdd(direction,-3.5f);
+                var relativeVelocity=new Vector2(velocity).mulAdd(direction,-runSpeed);
                 float t=relativeVelocity.len2()<.0001f?0:Math.max(0,Math.min(.3f,-relative.dot(relativeVelocity)/relativeVelocity.len2()));
                 float miss=new Vector2(relative).mulAdd(relativeVelocity,t).len();
                 if(miss<shot.radius()+.48f)score-=(shot.radius()+.48f-miss)*100;
@@ -110,11 +122,13 @@ public final class CampaignPilot {
         scene.tick(dt,direction);return scene.portals().canInteract(scene.player().getPosition().getX(),scene.player().getPosition().getY());
     }
     public static String nextPurchase(CampaignSession campaign,java.util.function.Predicate<String> purchasable) {
+        // Refill consumed HP potions before saving/spending on a weapon tier in the denser roster.
+        if(campaign.getHpPotions()<2&&purchasable.test("hp_potion"))return "hp_potion";
         var weapons=io.github.pyralis.economy.EconomyData.catalog().shopItems(campaign.getCharacterId()).stream()
                 .filter(io.github.pyralis.economy.EconomyCatalog.Item::weapon)
                 .sorted(Comparator.comparingInt(io.github.pyralis.economy.EconomyCatalog.Item::tier).reversed()).toList();
         for(var item:weapons)if(purchasable.test(item.id()))return item.id();
-        return campaign.getHpPotions()<2&&purchasable.test("hp_potion")?"hp_potion":null;
+        return null;
     }
     private static Vector2 point(CombatEntity actor){return new Vector2(actor.getPosition().getX(),actor.getPosition().getY());}
 }

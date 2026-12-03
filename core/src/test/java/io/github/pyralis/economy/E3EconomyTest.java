@@ -60,8 +60,9 @@ class E3EconomyTest {
         assertEquals(8, campaign.getGold()); assertEquals(1, campaign.getSoulsEarnedInChapter());
         assertEquals(1, room.drainRewardEvents().size()); room.finishCombatTick(true, campaign);
         assertTrue(room.drainRewardEvents().isEmpty()); assertEquals(8, campaign.getGold());
-        for (long id = 11; id <= 15; id++) room.onEnemyDied(room.getRoomInstanceId(), id);
-        room.finishCombatTick(true, campaign); assertEquals(58, campaign.getGold()); assertEquals(6, campaign.getSoulsEarnedInChapter());
+        for (long id = 11; id < 10 + room.getDefinition().enemies().size(); id++) room.onEnemyDied(room.getRoomInstanceId(), id);
+        room.finishCombatTick(true, campaign); assertEquals(66, campaign.getGold()); assertEquals(7, campaign.getSoulsEarnedInChapter());
+        assertEquals(RoomState.PORTAL_READY, room.getState());
         assertEquals("sword_bronze", campaign.getWeaponId()); assertEquals(2, campaign.getHpPotions());
     }
     @Test void simultaneousBossAndPlayerDeathPaysNothingAndUnlocksNothing() {
@@ -73,20 +74,20 @@ class E3EconomyTest {
         assertEquals(souls, campaign.getSoulsEarnedInChapter()); assertFalse(campaign.getProfileSnapshot().unlockedStoryIds.contains("memory_01"));
         assertTrue(room.drainRewardEvents().isEmpty());
     }
-    @Test void chapterPays270Gold30SoulsWithoutItemsAndStoryDoesNotBank() {
+    @Test void chapterOnePays286Gold32SoulsWithoutItemsAndStoryDoesNotBank() {
         var campaign = campaign("fighter", 0);
         for (int index = 0; index < 3; index++) next(campaign, clear(campaign));
         var boss = clear(campaign);
-        assertEquals(270, campaign.getGold()); assertEquals(30, campaign.getSoulsEarnedInChapter());
+        assertEquals(286, campaign.getGold()); assertEquals(32, campaign.getSoulsEarnedInChapter());
         assertEquals("sword_bronze", campaign.getWeaponId()); assertEquals("armor_bronze", campaign.getArmorId());
         assertEquals(2, campaign.getHpPotions()); assertEquals(2, campaign.getManaPotions());
         assertTrue(new CampaignTransactions(repository()).saveStory(campaign).success());
         assertEquals(0, repository().load().data().profile.soulBalance);
         assertTrue(repository().load().data().profile.unlockedStoryIds.contains("memory_01"));
         boss.onStoryFinished(campaign); next(campaign, boss);
-        assertEquals(30, repository().load().data().profile.soulBalance); assertEquals(0, campaign.getSoulsEarnedInChapter());
+        assertEquals(32, repository().load().data().profile.soulBalance); assertEquals(0, campaign.getSoulsEarnedInChapter());
         assertEquals("chapter_2", campaign.getCurrentChapterId()); assertFalse(campaign.isShopUnlocked());
-        assertEquals(270, campaign.getGold()); assertEquals(30, campaign.getProfileSnapshot().soulBalance);
+        assertEquals(286, campaign.getGold()); assertEquals(32, campaign.getProfileSnapshot().soulBalance);
         assertFalse(new CampaignTransactions(repository()).advance(campaign, boss, context(campaign, boss, false)).success());
     }
     @Test void shopRejectsLockedWrongClassAndSameOrLowerTiersAndRepeatedQuote() {
@@ -119,12 +120,12 @@ class E3EconomyTest {
         for (int i = 0; i < 3; i++) next(campaign, clear(campaign)); var boss = clear(campaign); boss.onStoryFinished(campaign);
         var context = context(campaign, boss, true); var shop = new ShopService(campaign, boss, context); assertTrue(shop.open());
         assertTrue(shop.purchase("sword_silver", shop.revision()).success());
-        assertEquals("chapter_1", campaign.getCurrentChapterId()); assertEquals(30, campaign.getSoulsEarnedInChapter());
+        assertEquals("chapter_1", campaign.getCurrentChapterId()); assertEquals(32, campaign.getSoulsEarnedInChapter());
         assertTrue(new CampaignTransactions(repository()).advance(campaign, boss, context).success());
         assertEquals("sword_silver", repository().load().data().checkpoint.weaponId);
-        assertEquals(90, repository().load().data().checkpoint.gold); assertEquals(1, campaign.getShopStock().get("sword_silver"));
+        assertEquals(106, repository().load().data().checkpoint.gold); assertEquals(1, campaign.getShopStock().get("sword_silver"));
         campaign.creditReward("temporary", 8, 1); campaign.retryChapter();
-        assertEquals("sword_silver", campaign.getWeaponId()); assertEquals(90, campaign.getGold()); assertEquals(30, campaign.getProfileSnapshot().soulBalance);
+        assertEquals("sword_silver", campaign.getWeaponId()); assertEquals(106, campaign.getGold()); assertEquals(32, campaign.getProfileSnapshot().soulBalance);
     }
     @Test void upgrade20Minus10ThenEarn5AndDieKeeps10AndUpgrade() {
         var campaign = campaign("fighter", 20);
@@ -172,9 +173,9 @@ class E3EconomyTest {
         };
         var context = context(campaign, boss, false);
         assertFalse(new CampaignTransactions(failing).advance(campaign, boss, context).success());
-        assertEquals("chapter_1", campaign.getCurrentChapterId()); assertEquals(30, campaign.getSoulsEarnedInChapter()); assertEquals(RoomState.PORTAL_READY, boss.getState());
+        assertEquals("chapter_1", campaign.getCurrentChapterId()); assertEquals(32, campaign.getSoulsEarnedInChapter()); assertEquals(RoomState.PORTAL_READY, boss.getState());
         assertEquals(0, repository().load().data().profile.soulBalance);
-        assertTrue(new CampaignTransactions(repository()).advance(campaign, boss, context).success()); assertEquals(30, campaign.getProfileSnapshot().soulBalance);
+        assertTrue(new CampaignTransactions(repository()).advance(campaign, boss, context).success()); assertEquals(32, campaign.getProfileSnapshot().soulBalance);
     }
     @Test void victoryBanksOnlyOnceAndClearsContinueCheckpoint() {
         var campaign = campaign("mage", 0); var transactions = new CampaignTransactions(repository()); RoomSession finalBoss = null;
@@ -184,7 +185,7 @@ class E3EconomyTest {
             if (chapter < 2) { finalBoss.onStoryFinished(campaign); next(campaign, finalBoss); }
         }
         assertTrue(transactions.finishVictory(campaign, finalBoss).success()); assertFalse(transactions.finishVictory(campaign, finalBoss).success());
-        var save = repository().load().data(); assertEquals(90, save.profile.soulBalance); assertTrue(save.profile.completedGame); assertNull(save.checkpoint);
+        var save = repository().load().data(); assertEquals(100, save.profile.soulBalance); assertTrue(save.profile.completedGame); assertNull(save.checkpoint);
         assertEquals(0, campaign.getSoulsEarnedInChapter()); assertEquals(RoomState.VICTORY, finalBoss.getState());
     }
 
@@ -224,9 +225,9 @@ class E3EconomyTest {
             @Override public synchronized SaveResult saveCheckpoint(ProfileDto profile, CheckpointDto cp) { return new SaveResult(false, "FIXTURE_IO", "write failed"); }
         };
         assertFalse(new CampaignTransactions(failing).finishVictory(campaign, boss).success());
-        assertEquals(RoomState.STORY, boss.getState()); assertEquals(30, campaign.getSoulsEarnedInChapter());
+        assertEquals(RoomState.STORY, boss.getState()); assertEquals(35, campaign.getSoulsEarnedInChapter());
         assertFalse(campaign.getProfileSnapshot().completedGame); assertNotNull(repository().load().data().checkpoint);
         assertTrue(new CampaignTransactions(repository()).finishVictory(campaign, boss).success());
-        assertEquals(90, repository().load().data().profile.soulBalance);
+        assertEquals(100, repository().load().data().profile.soulBalance);
     }
 }

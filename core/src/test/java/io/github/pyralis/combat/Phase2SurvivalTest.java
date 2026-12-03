@@ -65,7 +65,7 @@ class Phase2SurvivalTest {
             assertEquals(ActionResult.SUCCESS,f.combat.requestDash(direction));assertEquals(75,f.player.getVitals().getStamina());
             for(int i=0;i<12;i++)f.step(.015f);
             assertEquals(1.62f,start.dst(new Vector2(f.player.getPosition().getX(),f.player.getPosition().getY())),.0001f);
-            assertFalse(f.combat.isDashing());assertEquals(45,f.enemy.getHp());assertEquals(75,f.player.getVitals().getStamina());
+            assertFalse(f.combat.isDashing());assertEquals(f.enemy.getMaxHp(),f.enemy.getHp());assertEquals(75,f.player.getVitals().getStamina());
         }
     }
     @Test void idleDashUsesLastLookDirectionAndLocksItDuringMovement() {
@@ -96,7 +96,7 @@ class Phase2SurvivalTest {
             int mana=f.player.getVitals().getMana();
             assertEquals(ActionResult.BLOCKED,f.combat.requestBasicAttack(11L));
             assertEquals(ActionResult.BLOCKED,f.combat.requestSkill(new WorldPoint(10,5.5f)));assertEquals(mana,f.player.getVitals().getMana());
-            f.step(.2f);assertEquals(45,f.enemy.getHp());assertTrue(f.combat.projectiles().isEmpty());assertTrue(f.combat.basicRemaining()>0);
+            f.step(.2f);assertEquals(f.enemy.getMaxHp(),f.enemy.getHp());assertTrue(f.combat.projectiles().isEmpty());assertTrue(f.combat.basicRemaining()>0);
         }
     }
     @Test void dashInvulnerabilityEndsAtPointTwelveAndHurtWindowEndsAtPointTwentyFive() {

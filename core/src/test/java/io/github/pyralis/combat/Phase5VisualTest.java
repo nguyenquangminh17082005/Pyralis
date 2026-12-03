@@ -39,9 +39,9 @@ class Phase5VisualTest {
     @Test void pauseFreezesAcceptedVisualsAndDashCancelsWindupWithoutHit() {
         try(var f = new Fixture("fighter")) {
             f.runtime.requestBasicAttack(11L); var pose = f.runtime.visuals().pose();
-            f.enabled.set(false); f.step(0,10); assertSame(pose,f.runtime.visuals().pose()); assertEquals(45,f.enemy.getHp());
+            f.enabled.set(false); f.step(0,10); assertSame(pose,f.runtime.visuals().pose()); assertEquals(f.enemy.getMaxHp(),f.enemy.getHp());
             f.enabled.set(true); assertEquals(ActionResult.SUCCESS,f.runtime.requestDash(new Vector2(0,1)));
-            assertNull(f.runtime.visuals().pose()); f.step(0,.15f); assertEquals(45,f.enemy.getHp());
+            assertNull(f.runtime.visuals().pose()); f.step(0,.15f); assertEquals(f.enemy.getMaxHp(),f.enemy.getHp());
             assertTrue(f.runtime.visuals().impacts().isEmpty());
         }
     }

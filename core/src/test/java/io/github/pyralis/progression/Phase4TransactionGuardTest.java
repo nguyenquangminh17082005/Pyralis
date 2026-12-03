@@ -25,7 +25,7 @@ class Phase4TransactionGuardTest {
         assertFalse(saves.load().data().profile.completedGame);assertNotNull(saves.load().data().checkpoint);
     }
     @Test void aRoomRewardCannotBeCreditedToAnotherCampaignWithTheSameRoomId(){
-        var owner=campaign("chapter_1","c1_r1");var wrong=campaign("chapter_1","c1_r1");var r=new RoomSession(RoomCatalog.room("c1_r1"));var ids=java.util.stream.LongStream.range(10,16).boxed().toList();r.completeSpawn(ids);r.updateLoadingCountdown(.8f);
+        var owner=campaign("chapter_1","c1_r1");var wrong=campaign("chapter_1","c1_r1");var r=new RoomSession(RoomCatalog.room("c1_r1"));var ids=java.util.stream.LongStream.range(10,10+r.getDefinition().enemies().size()).boxed().toList();r.completeSpawn(ids);r.updateLoadingCountdown(.8f);
         r.finishCombatTick(true,owner);r.onEnemyDied(r.getRoomInstanceId(),10);r.finishCombatTick(true,wrong);
         assertEquals(0,wrong.getGold());assertEquals(0,wrong.getSoulsEarnedInChapter());r.finishCombatTick(true,owner);assertEquals(8,owner.getGold());
     }
