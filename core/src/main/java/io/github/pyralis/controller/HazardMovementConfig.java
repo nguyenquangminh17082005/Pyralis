@@ -7,6 +7,7 @@ import io.github.pyralis.world.HazardZone;
 /** World units, never texture pixels. Bounds contain the entire moving footprint. */
 public record HazardMovementConfig(float minX, float minY, float maxX, float maxY,
                                    float speed, float retractDuration) {
+    public static final float SPIKE_RETRACT_SECONDS = .15f;
     public HazardMovementConfig {
         if (!Float.isFinite(minX) || !Float.isFinite(minY) || !Float.isFinite(maxX)
                 || !Float.isFinite(maxY) || maxX <= minX || maxY <= minY
@@ -17,7 +18,7 @@ public record HazardMovementConfig(float minX, float minY, float maxX, float max
     }
 
     public static HazardMovementConfig chapter2Room2() {
-        return new HazardMovementConfig(9, 6, 23, 14, 1, .15f);
+        return new HazardMovementConfig(9, 6, 23, 14, 1, SPIKE_RETRACT_SECONDS);
     }
 
     public void validate(HazardZone initial, CollisionWorld collision) {

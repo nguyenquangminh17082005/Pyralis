@@ -35,6 +35,7 @@ final class RoomWorldRenderer implements AutoCloseable {
     private final ShapeRenderer shapes = new ShapeRenderer();
     private final WorldSpriteBank sprites = new WorldSpriteBank();
     private final CombatEffectBank effects = new CombatEffectBank();
+    private final HazardRenderer hazards = new HazardRenderer();
     private final Matrix4 screenProjection = new Matrix4();
     private final EnemyHpBarRenderer enemyHpBars = new EnemyHpBarRenderer();
     private final ShaderProgram grayscale = new ShaderProgram(VERTEX, FRAGMENT);
@@ -57,7 +58,8 @@ final class RoomWorldRenderer implements AutoCloseable {
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
         camera.apply(); map.render(camera.camera());
         shapes.setProjectionMatrix(camera.camera().combined);
-        HazardRenderer.draw(shapes, session.hazardStates());
+        batch.setProjectionMatrix(camera.camera().combined);
+        hazards.draw(batch, shapes, session.hazardStates());
         Gdx.gl.glEnable(GL20.GL_BLEND); Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         shapes.begin(ShapeRenderer.ShapeType.Filled);
         var portal = session.portals().getActivePortalHandle();
@@ -186,7 +188,7 @@ final class RoomWorldRenderer implements AutoCloseable {
     @Override
     public void close() {
         enemyHpBars.clear();
-        effects.close(); sprites.close(); shapes.dispose(); batch.dispose(); grayscale.dispose();
+        hazards.close(); effects.close(); sprites.close(); shapes.dispose(); batch.dispose(); grayscale.dispose();
         if (buffer != null) buffer.dispose();
     }
 

@@ -19,8 +19,8 @@ class E5AudioTest {
         @Override public String status() { return ""; }
         @Override public void close() { disposals++; }
     }
-    @Test void allTwentyCuesAndMusicArePackagedAndVoiceLimitsValid() throws Exception {
-        var catalog = catalog(); assertEquals(20, catalog.cues().size());
+    @Test void allTwentyOneCuesAndMusicArePackagedAndVoiceLimitsValid() throws Exception {
+        var catalog = catalog(); assertEquals(21, catalog.cues().size());
         for (var cue : catalog.cues()) assertTrue(Files.size(GameAssetDirectory.locate().resolve(cue.file())) > 44);
         assertTrue(Files.size(GameAssetDirectory.locate().resolve(catalog.musicFile())) > 44);
         assertEquals(AudioCatalog.Scope.PROGRESS, catalog.cue("boss-death").scope());
@@ -119,7 +119,7 @@ class E5AudioTest {
     @Test void wavAssetsHaveExpectedPcmFormatFadeEdgesAndNoIndividualClipping() throws Exception {
         var root = GameAssetDirectory.locate().resolve("audio");
         try (var paths = Files.walk(root)) {
-            var files = paths.filter(p -> p.toString().endsWith(".wav")).toList(); assertEquals(21,files.size());
+            var files = paths.filter(p -> p.toString().endsWith(".wav")).toList(); assertEquals(22,files.size());
             for (Path file : files) try (var stream = javax.sound.sampled.AudioSystem.getAudioInputStream(file.toFile())) {
                 var format = stream.getFormat(); assertEquals(1,format.getChannels()); assertEquals(16,format.getSampleSizeInBits());
                 assertEquals(22050f,format.getSampleRate()); assertFalse(format.isBigEndian());
