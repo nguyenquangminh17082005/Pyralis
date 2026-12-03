@@ -33,6 +33,28 @@ class Phase5HazardLayoutTest {
 
         assertEquals(1, hazards.size(), "Phai co dung 1 vung bay 4x4 trong normal-four-bars.tmx");
         HazardZone zone = hazards.get(0);
+        io.github.pyralis.controller.HazardMovementConfig.chapter2Room2().validate(zone, collision);
+        var campaign = new io.github.pyralis.progression.CampaignSession(
+                new io.github.pyralis.persistence.SaveDtos.ProfileDto());
+        campaign.startNewCampaign("fighter", "chapter_2", "c2_r2", "sword_bronze",
+                new io.github.pyralis.persistence.SaveDtos.VitalsDto(120, 40, 100));
+        try (var session = new io.github.pyralis.progression.RoomPlaySession(campaign,
+                io.github.pyralis.progression.RoomCatalog.room("c2_r2"),
+                new RoomGeometry(collision, player, enemies, portal, hazards), null)) {
+            // Real RoomPlaySession wiring, with actual TMX geometry; AI omitted for this movement fixture.
+            while (session.room().getState() == io.github.pyralis.progression.RoomState.LOADING)
+                session.tick(1f / 60, Vector2.Zero);
+            var before = session.hazardStates().getFirst().zone();
+            session.tick(.5f, Vector2.Zero);
+            var after = session.hazardStates().getFirst().zone();
+            assertTrue(after.x() < before.x(), "Runtime trap must follow the player at the left entry");
+            assertEquals(.5f, Math.hypot(after.x() - before.x(), after.y() - before.y()), .0001f);
+            assertFalse(collision.isBlocked(after.bounds()));
+            var paused = session.hazardStates();
+            session.setGameplayBlocked(true);
+            session.tick(5, Vector2.Zero);
+            assertEquals(paused, session.hazardStates());
+        }
         assertEquals(4f, zone.width(), 0.01f);
         assertEquals(4f, zone.height(), 0.01f);
         assertFalse(collision.isBlocked(zone.bounds()), "Bay 4x4 khong duoc dinh tuong");

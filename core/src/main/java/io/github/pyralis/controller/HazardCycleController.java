@@ -4,6 +4,10 @@ import io.github.pyralis.progression.RoomCatalog;
 import io.github.pyralis.progression.RoomDefinition;
 import io.github.pyralis.progression.RoomType;
 import io.github.pyralis.world.HazardZone;
+import io.github.pyralis.world.CollisionWorld;
+import io.github.pyralis.world.WorldPoint;
+import com.badlogic.gdx.math.Vector2;
+import java.util.function.Supplier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -25,7 +29,8 @@ public final class HazardCycleController {
 
     private static final class Entry {
         final int slotIndex;
-        final HazardZone zone;
+        final HazardZone initialZone;
+        HazardZone zone;
         final float initialWaitDuration;
         HazardStateView.Phase phase;
         float timer;
@@ -34,12 +39,13 @@ public final class HazardCycleController {
 
         Entry(int slotIndex, HazardZone zone, float initialWaitDuration) {
             this.slotIndex = slotIndex;
-            this.zone = zone;
+            this.initialZone = zone;
             this.initialWaitDuration = initialWaitDuration;
             reset();
         }
 
         void reset() {
+            zone = initialZone;
             phase = HazardStateView.Phase.WAITING;
             timer = initialWaitDuration;
             phaseDuration = initialWaitDuration;
@@ -76,6 +82,24 @@ public final class HazardCycleController {
     private float clockTime;
     private boolean paused;
     private boolean closed;
+    private HazardMovementConfig movement;
+    private CollisionWorld collision;
+    private Supplier<WorldPoint> target;
+
+    /** Explicitly opt in; standalone cycle tests can continue to use stationary hazards. */
+    public void connectMovement(HazardMovementConfig movement, CollisionWorld collision,
+                                Supplier<WorldPoint> target) {
+        Objects.requireNonNull(movement, "movement");
+        Objects.requireNonNull(collision, "collision");
+        Objects.requireNonNull(target, "target");
+        if (movement.retractDuration() > config.recoverDuration()) {
+            throw new IllegalArgumentException("Retraction exceeds recovery duration");
+        }
+        for (Entry entry : entries) movement.validate(entry.initialZone, collision);
+        this.movement = movement;
+        this.collision = collision;
+        this.target = target;
+    }
 
     public HazardCycleController(List<HazardZone> zones, HazardCycleConfig config, long seed) {
         Objects.requireNonNull(zones, "zones");
@@ -153,6 +177,7 @@ public final class HazardCycleController {
         HazardTriggerSink effectiveSink = sink == null ? HazardTriggerSink.NOOP : sink;
         float stepStart = Math.max(0f, simulationTime - delta);
         clockTime = simulationTime;
+        WorldPoint targetPosition = movement == null ? null : Objects.requireNonNull(target.get(), "target position");
 
         for (Entry entry : entries) {
             if (entry.phase == HazardStateView.Phase.CLOSED) {
@@ -163,6 +188,12 @@ public final class HazardCycleController {
             int guard = 0;
             while (remaining > EPSILON && guard++ < 1024) {
                 float step = Math.min(remaining, Math.max(0f, entry.timer));
+                float movingTime = entry.phase == HazardStateView.Phase.WAITING ? step : 0f;
+                if (movement != null && entry.phase == HazardStateView.Phase.RECOVERING) {
+                    float elapsed = entry.phaseDuration - entry.timer;
+                    movingTime = Math.max(0f, elapsed + step - Math.max(elapsed, movement.retractDuration()));
+                }
+                if (movement != null && movingTime > 0) move(entry, targetPosition, movingTime);
                 entry.timer -= step;
                 remaining -= step;
                 cursorTime += step;
@@ -171,6 +202,20 @@ public final class HazardCycleController {
                 }
             }
         }
+    }
+
+    private void move(Entry entry, WorldPoint targetPosition, float delta) {
+        HazardZone zone = entry.zone;
+        float desiredX = Math.max(movement.minX(), Math.min(movement.maxX() - zone.width(),
+                targetPosition.x() - zone.width() / 2));
+        float desiredY = Math.max(movement.minY(), Math.min(movement.maxY() - zone.height(),
+                targetPosition.y() - zone.height() / 2));
+        Vector2 displacement = new Vector2(desiredX - zone.x(), desiredY - zone.y());
+        displacement.limit(movement.speed() * delta);
+        // Swept footprint collision: cannot tunnel through a wall even with a large delta.
+        Vector2 allowed = collision.resolveMovement(zone.bounds(), displacement);
+        entry.zone = new HazardZone(zone.id(), zone.x() + allowed.x, zone.y() + allowed.y,
+                zone.width(), zone.height());
     }
 
     private void advancePhase(Entry entry, float eventTime, HazardTriggerSink sink) {

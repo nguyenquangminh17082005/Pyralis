@@ -90,6 +90,10 @@ public final class RoomPlaySession implements AutoCloseable {
         combat = new io.github.pyralis.combat.RoomCombatRuntime(player, enemies, geometry.collision(),
                 room.getRoomInstanceId(), () -> room.getState() == RoomState.ACTIVE && !gameplayBlocked, random);
         hazards = HazardCycleController.forRoom(definition, activeHazards(), definition.id().hashCode());
+        if (!hazards.isEmpty() && PHASE5_HAZARD_ROOM_ID.equals(definition.id())) {
+            hazards.connectMovement(io.github.pyralis.controller.HazardMovementConfig.chapter2Room2(),
+                    geometry.collision(), () -> new WorldPoint(player.getPosition().getX(), player.getPosition().getY()));
+        }
         combat.connectHazards(hazards::views);
         combat.restore(entryCombat);
         if (navigation != null) combat.connectEnemies(enemies, navigation);
