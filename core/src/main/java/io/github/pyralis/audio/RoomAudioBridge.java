@@ -35,7 +35,7 @@ public final class RoomAudioBridge {
     /** E5.1: Phát cue nổ/tác động bẫy đúng 1 lần/lượt. */
     public void hazardActive(String hazardId, int cycleNumber) {
         if (session.room().getState() != RoomState.ACTIVE) return;
-        audio.event(id("hazard:" + hazardId + ":" + cycleNumber + ":active"), "primordial-flame");
+        audio.event(id("hazard:" + hazardId + ":" + cycleNumber + ":active"), "spike-activate");
     }
     public void outcome(boolean victory) { audio.event(id(victory ? "victory" : "defeat"), victory ? "victory" : "defeat"); }
     private String id(String event) { return session.room().getRoomInstanceId() + ":" + event; }

@@ -22,7 +22,8 @@ Giấy phép đi kèm: assets/ui/fonts/OFL-NotoSans.txt.
 Pyralis Ember — thiết kế lưới pixel gốc của dự án.
 
 Âm thanh và truyện
-20 SFX: tổng hợp nguyên bản bằng RetroSynth/SfxCatalog, không dùng sample thu âm bên ngoài.
+21 SFX: tổng hợp nguyên bản bằng RetroSynth/SfxCatalog, không dùng sample thu âm bên ngoài.
+Bẫy gai: ảnh tạo bằng OpenAI image_gen, chuẩn hóa bởi NormalizeSpikeSheet; tiếng bật gai tổng hợp bằng RetroSynth.
 Embers Loop: nhạc nền tổng hợp gốc, 16 giây; BuildAmbientMusic.java.
 Ba ký ức: lời văn mới từ outline SPEC đã được nhóm chọn, có Codex hỗ trợ biên soạn.
 

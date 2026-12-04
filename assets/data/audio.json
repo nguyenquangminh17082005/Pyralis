@@ -19,4 +19,5 @@
 {"id":"victory","name":"Thắng","category":"progress","file":"audio/sfx/victory.wav","durationSeconds":1.600,"volume":0.65,"minIntervalMs":1000,"maxVoices":1,"loop":false},
 {"id":"enemy-shot","name":"Cung thủ bắn","category":"combat","file":"audio/sfx/enemy-shot.wav","durationSeconds":0.230,"volume":0.36,"minIntervalMs":100,"maxVoices":3,"loop":false},
 {"id":"boss-warning","name":"Boss báo đòn","category":"combat","file":"audio/sfx/boss-warning.wav","durationSeconds":0.480,"volume":0.58,"minIntervalMs":300,"maxVoices":1,"loop":false}
+,{"id":"spike-activate","name":"Gai bật","category":"combat","file":"audio/sfx/spike-activate.wav","durationSeconds":0.200,"volume":0.48,"minIntervalMs":150,"maxVoices":1,"loop":false}
 ]}

@@ -1,0 +1,35 @@
+Menu rendered; actual audio output initialized, sounds=21
+Fighter basic: enemy HP 50 -> 34
+Fighter skill/movement rendered
+Mage basic: enemy HP 50 -> 38
+Pause froze simulation across 30 native frames
+Environment hit: damage=12 hp=73 id=47941f74-a8ce-4edc-a4bf-a20bc184dd4d:hit:2
+c2_r2 trap: warning/active rendered; one accepted environmental hit
+Clear fixture: hazards closed, portal and shop UI opened
+Actual AI defeat, grayscale failure UI and Retry chapter succeeded
+Fixture fighter c1_r1 loaded enemies=7
+Fixture fighter c1_r2 loaded enemies=7
+Fixture fighter c1_r3 loaded enemies=8
+Fixture fighter c1_r4 loaded enemies=1
+Fixture fighter c2_r1 loaded enemies=7
+Fixture fighter c2_r2 loaded enemies=8
+Fixture fighter c2_r3 loaded enemies=8
+Fixture fighter c2_r4 loaded enemies=1
+Fixture fighter c3_r1 loaded enemies=8
+Fixture fighter c3_r2 loaded enemies=8
+Fixture fighter c3_r3 loaded enemies=9
+Fixture fighter c3_r4 loaded enemies=1
+Fixture mage c1_r1 loaded enemies=7
+Fixture mage c1_r2 loaded enemies=7
+Fixture mage c1_r3 loaded enemies=8
+Fixture mage c1_r4 loaded enemies=1
+Fixture mage c2_r1 loaded enemies=7
+Fixture mage c2_r2 loaded enemies=8
+Fixture mage c2_r3 loaded enemies=8
+Fixture mage c2_r4 loaded enemies=1
+Fixture mage c3_r1 loaded enemies=8
+Fixture mage c3_r2 loaded enemies=8
+Fixture mage c3_r3 loaded enemies=9
+Fixture mage c3_r4 loaded enemies=1
+Loaded/rendered all 24 class-room fixtures; disposed old rooms/pools/hazards
+INTEGRATION_NATIVE_PASS spike-s3-16d0918; fixtures are not campaign/balance acceptance

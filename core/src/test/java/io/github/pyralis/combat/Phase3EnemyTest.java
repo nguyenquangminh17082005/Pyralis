@@ -144,7 +144,7 @@ class Phase3EnemyTest {
     @Test void enemyProjectilesStopAtWallAndIgnoreFriendlyBodies() {
         try(var f=new Fight("priest",10.5f,5.5f,true)){f.step(2);assertEquals(120,f.player.getVitals().getHp());}
         var shooter=EntityFactory.createEnemy(11,"cinder_archer",1,10.5f,5.5f);var ally=EntityFactory.createEnemy(12,"ash_soldier",1,8.5f,5.5f);
-        try(var f=new Fight(List.of(shooter,ally),false)){f.step(1.5f);assertEquals(45,ally.getHp());assertTrue(f.player.getVitals().getHp()<120);}
+        try(var f=new Fight(List.of(shooter,ally),false)){f.step(1.5f);assertEquals(ally.getMaxHp(),ally.getHp());assertTrue(f.player.getVitals().getHp()<120);}
     }
     @Test void deadEnemyDoesNotAttackButItsAlreadyLaunchedProjectileCanFinishFlying() {
         try(var f=new Fight("cinder_archer",9.5f,5.5f,false)){
@@ -196,10 +196,13 @@ class Phase3EnemyTest {
             room.player().getBaseStats().setCritRate(0);
             assertEquals(ActionResult.SUCCESS,room.combat().requestSkill(new WorldPoint(6,10.5f)));
             for(int i=0;i<30;i++)room.tick(1f/60f,Vector2.Zero);
-            assertEquals(21,enemyTarget.getHp());
-            while(room.combat().basicRemaining()>0)room.tick(1f/60f,Vector2.Zero);
-            room.combat().requestBasicAttack(enemyTarget.getId());for(int i=0;i<40;i++)room.tick(1f/60f,Vector2.Zero);
-            room.combat().requestBasicAttack(enemyTarget.getId());for(int i=0;i<40;i++)room.tick(1f/60f,Vector2.Zero);
+            assertEquals(enemyTarget.getMaxHp()-24,enemyTarget.getHp());
+            // Finish the current HP pool through accepted attacks, not the old assumption of two shots.
+            for(int shot=0;shot<4&&enemyTarget.isAlive();shot++) {
+                while(room.combat().basicRemaining()>0)room.tick(1f/60f,Vector2.Zero);
+                assertEquals(ActionResult.SUCCESS,room.combat().requestBasicAttack(enemyTarget.getId()));
+                for(int i=0;i<40;i++)room.tick(1f/60f,Vector2.Zero);
+            }
             assertFalse(enemyTarget.isAlive());assertEquals(8,campaign.getGold());assertEquals(1,campaign.getSoulsEarnedInChapter());
             assertFalse(room.room().onEnemyDied(room.room().getRoomInstanceId(),enemyTarget.getId()));room.tick(.1f,Vector2.Zero);assertEquals(8,campaign.getGold());
         }

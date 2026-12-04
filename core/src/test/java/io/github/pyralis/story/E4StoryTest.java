@@ -59,11 +59,13 @@ class E4StoryTest {
         var service = new BossStoryService(campaign, room, saves(), catalog);
         assertTrue(service.prepare().success()); assertEquals(RoomState.STORY, room.getState());
         var saved = saves().load().data(); assertTrue(saved.profile.unlockedStoryIds.contains("memory_01"));
-        assertEquals(20, saved.profile.soulBalance); assertEquals(30, campaign.getSoulsEarnedInChapter());
+        assertEquals(20, saved.profile.soulBalance); assertEquals(32, campaign.getSoulsEarnedInChapter());
         assertEquals("c1_r1", saved.checkpoint.entryRoomId); assertEquals(0, saved.checkpoint.gold);
         assertTrue(service.finish().success()); assertFalse(service.finish().success());
+        assertTrue(saves().load().data().profile.seenStoriesByClass.fighter.contains("memory_01"));
+        assertTrue(saves().load().data().profile.seenStoriesByClass.mage.isEmpty());
         assertEquals(RoomState.PORTAL_READY, room.getState()); assertEquals("chapter_1", campaign.getCurrentChapterId());
-        assertTrue(campaign.isShopUnlocked()); assertEquals(270, campaign.getGold());
+        assertTrue(campaign.isShopUnlocked()); assertEquals(286, campaign.getGold());
         assertTrue(new JournalService(new SaveRepository(directory), catalog).replay("memory_01").text().length() > 0);
     }
     @Test void journalLockedReadAndRepeatedReplayNeverWriteSaveOrChangeWallet() throws Exception {
@@ -74,7 +76,7 @@ class E4StoryTest {
         String before = Files.readString(directory.resolve("save.json"));
         for (int i = 0; i < 5; i++) { journal.snapshot(); journal.replay("memory_01"); }
         assertEquals(before, Files.readString(directory.resolve("save.json")));
-        assertEquals(20, campaign.getProfileSnapshot().soulBalance); assertEquals(30, campaign.getSoulsEarnedInChapter());
+        assertEquals(20, campaign.getProfileSnapshot().soulBalance); assertEquals(32, campaign.getSoulsEarnedInChapter());
         campaign.retryChapter(); assertTrue(campaign.getProfileSnapshot().unlockedStoryIds.contains("memory_01"));
     }
     @Test void failedUnlockSaveBlocksFinishAndRetryDoesNotDuplicateReward() {
@@ -88,7 +90,7 @@ class E4StoryTest {
         assertFalse(service.prepare().success()); assertFalse(service.finish().success()); assertEquals(RoomState.STORY, room.getState());
         assertFalse(saves().load().data().profile.unlockedStoryIds.contains("memory_01"));
         fail[0] = false; assertTrue(service.prepare().success()); assertTrue(service.finish().success());
-        assertEquals(270, campaign.getGold()); assertEquals(30, campaign.getSoulsEarnedInChapter()); assertEquals(20, saves().load().data().profile.soulBalance);
+        assertEquals(286, campaign.getGold()); assertEquals(32, campaign.getSoulsEarnedInChapter()); assertEquals(20, saves().load().data().profile.soulBalance);
     }
     @Test void finalReadThenVictoryBanksOnceAndJournalPreservesCompletedSave() throws Exception {
         var campaign = campaign(); RoomSession finalBoss = null;
@@ -98,14 +100,14 @@ class E4StoryTest {
             if (chapter < 3) next(campaign, room); else { finalBoss = room; assertFalse(story.finish().success()); }
         }
         assertEquals(RoomState.VICTORY, finalBoss.getState()); var saved = saves().load().data();
-        assertEquals(110, saved.profile.soulBalance); assertTrue(saved.profile.completedGame); assertNull(saved.checkpoint);
+        assertEquals(120, saved.profile.soulBalance); assertTrue(saved.profile.completedGame); assertNull(saved.checkpoint);
         assertEquals(1, saved.profile.upgrades.get("fighter").hp);
         String before = Files.readString(directory.resolve("save.json"));
         var journal = new JournalService(saves(), catalog); catalog.all().forEach(story -> journal.replay(story.id()));
         assertEquals(before, Files.readString(directory.resolve("save.json")));
         var newCampaign = new CampaignSession(saved.profile);
         newCampaign.startNewCampaign("mage", "chapter_1", "c1_r1", "staff_bronze", new VitalsDto(85, 100, 80));
-        assertEquals(3, newCampaign.getProfileSnapshot().unlockedStoryIds.size()); assertEquals(110, newCampaign.getProfileSnapshot().soulBalance);
+        assertEquals(3, newCampaign.getProfileSnapshot().unlockedStoryIds.size()); assertEquals(120, newCampaign.getProfileSnapshot().soulBalance);
     }
     @Test void staleRoomCannotOpenStoryAfterRetry() {
         var campaign = campaign(); var oldBoss = boss(campaign); campaign.retryChapter();

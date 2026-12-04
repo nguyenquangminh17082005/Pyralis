@@ -23,11 +23,13 @@ final class SfxCatalog {
         new Cue("defeat","Thua","progress",1.40,.62,1000,1),
         new Cue("victory","Thắng","progress",1.60,.65,1000,1),
         new Cue("enemy-shot","Cung thủ bắn","combat",.23,.36,100,3),
-        new Cue("boss-warning","Boss báo đòn","combat",.48,.58,300,1)
+        new Cue("boss-warning","Boss báo đòn","combat",.48,.58,300,1),
+        new Cue("spike-activate","Gai bật","combat",.20,.48,150,1)
     );
     static RetroSynth synth(Cue c) {
         RetroSynth s=new RetroSynth(c.seconds);
         switch(c.id) {
+            case "spike-activate"->{s.noise(0,.07,.5,5,7000,20261204);s.tone(0,.12,180,70,.35,6,"triangle");s.bell(.005,1600,.18,.22);s.bell(.012,2400,.14,.12);}
             case "sword-swing"->{s.noise(0,.20,.9,3,4800,11);s.tone(.02,.16,600,120,.20,3,"triangle");}
             case "ash-cleave"->{s.noise(0,.45,1.0,3,2400,12);s.tone(.015,.30,210,48,.75,4,"triangle");s.noise(.13,.38,.25,5,5500,13);}
             case "mage-bolt"->{s.tone(0,.26,1100,360,.65,4,"sine");s.tone(.012,.20,1700,700,.20,5,"triangle");}

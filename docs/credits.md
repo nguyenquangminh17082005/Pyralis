@@ -1,5 +1,7 @@
 # Credits và nguồn asset
 
+Bẫy gai (04/12/2026): `art/source/hazards/spike-trap-source.png` tạo bằng công cụ OpenAI image_gen tích hợp. Prompt ở `art/source/hazards/PROMPT.md`; crop/thu nhỏ Nearest bằng `tools/NormalizeSpikeSheet.java`, runtime sheet `assets/sprites/hazards/spike-trap.png`. Tiếng bật gai là SFX thứ 21, tổng hợp nguyên bản bằng RetroSynth/SfxCatalog (không sample ngoài); xuất riêng bằng `tools/SpikeTrapSound.java`.
+
 | Asset | Nguồn đã biết | Thông tin cần nhóm hoàn thiện |
 |---|---|---|
 | Đấu sĩ — `art/source/fighter-source.png` | Người dùng cung cấp file `gladiator_spritesheet_cutout.png` trong chat | Người dùng xác nhận tự tạo bằng Meta AI ngày12/11/2026; ghi nhận nguồn này trong credits game |

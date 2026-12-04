@@ -1,0 +1,13 @@
+fighter pause held WAITING
+fighter pause held WARNING
+fighter pause held ACTIVE
+fighter pause held RECOVERING
+fighter accepted trap damage=13
+fighter PASS: two recorded cycles, walk escape, standing hit, dash iframe, four phase pauses, resize
+mage pause held WAITING
+mage pause held WARNING
+mage pause held ACTIVE
+mage pause held RECOVERING
+mage accepted trap damage=12
+mage PASS: two recorded cycles, walk escape, standing hit, dash iframe, four phase pauses, resize
+SPIKE_NATIVE_PASS; placement fixtures, not campaign or human balance acceptance
