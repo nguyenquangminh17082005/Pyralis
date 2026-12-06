@@ -59,7 +59,10 @@ final class GameplayOverlays {
             }
             case PORTAL -> {
                 var handle = session.portals().getActivePortalHandle();
-                dialog.text("Chương " + handle.sourceChapterId().replace("chapter_", "")
+                String targetChapter = handle.destinationChapterId() != null && !handle.destinationChapterId().isBlank()
+                        ? handle.destinationChapterId()
+                        : handle.sourceChapterId();
+                dialog.text("Chương " + targetChapter.replace("chapter_", "")
                         + " · Phòng kế: " + handle.nextRoomId().substring(4));
                 dialog.button("Đi tiếp", "next");
                 TextButton shopButton = new TextButton(session.campaign().isShopUnlocked() ? "Cửa hàng" : "Shop · Sau phòng 2", game.skin(), "small");

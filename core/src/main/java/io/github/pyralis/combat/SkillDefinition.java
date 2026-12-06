@@ -3,7 +3,7 @@ package io.github.pyralis.combat;
 /** SPEC 7.1 + Phase 3 B3.2 trial: metadata shared by execution, previews and the HUD. */
 public enum SkillDefinition {
     ASH_CLEAVE(14, 5f, 2.2f, 90f, 0f, 0f, 1.8f, DamageType.PHYSICAL),
-    PRIMORDIAL_FLAME(24, 4f, 9f, 0f, .18f, 12f, 2f, DamageType.MAGICAL);
+    PRIMORDIAL_FLAME(30, 5f, 9f, 0f, .18f, 12f, 2f, DamageType.MAGICAL);
 
     public final int mana;
     public final float cooldown, range, coneDegrees, radius, speed, coefficient;
