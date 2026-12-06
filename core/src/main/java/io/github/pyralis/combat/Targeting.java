@@ -30,13 +30,15 @@ public class Targeting {
 
     // ham phu tro kiem tra xem toa do chuot co nam trong hop va cham khong
     private static boolean isInsideHitbox(Position pos, CombatEntity entity) {
-        // su dung cac ham lay canh hitbox tu lop Bounds ban da viet
         float left = entity.getHitbox().GetLeftEdge(entity.getPosition());
         float right = entity.getHitbox().GetRightEdge(entity.getPosition());
-        float top = entity.getHitbox().GetUpEdge(entity.getPosition());
         float bottom = entity.getHitbox().GetDownEdge(entity.getPosition());
+        float headExtra = entity.getTeam() == io.github.pyralis.model.Team.ENEMY
+                ? entity.getHitbox().getHeight() * 0.9f
+                : 0f;
+        float top = entity.getHitbox().GetUpEdge(entity.getPosition()) + headExtra;
 
         return pos.getX() >= left && pos.getX() <= right &&
-               pos.getY() >= bottom && pos.getY() <= top;
+                pos.getY() >= bottom && pos.getY() <= top;
     }
 }

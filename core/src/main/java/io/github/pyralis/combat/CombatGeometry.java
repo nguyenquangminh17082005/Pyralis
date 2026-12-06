@@ -24,11 +24,15 @@ final class CombatGeometry {
     static float segmentFraction(Vector2 start, Vector2 end, CombatEntity target, float radius) {
         float halfX = target.getHitbox().getWidth() * .5f + radius;
         float halfY = target.getHitbox().getHeight() * .5f + radius;
+        float headExtra = target.getTeam() == io.github.pyralis.model.Team.ENEMY
+                ? target.getHitbox().getHeight() * 0.85f
+                : 0f;
         float min = 0, max = 1;
         float[] starts = {start.x, start.y}, deltas = {end.x - start.x, end.y - start.y};
-        float[] centers = {target.getPosition().getX(), target.getPosition().getY()}, halves = {halfX, halfY};
+        float[] los = {target.getPosition().getX() - halfX, target.getPosition().getY() - halfY};
+        float[] his = {target.getPosition().getX() + halfX, target.getPosition().getY() + halfY + headExtra};
         for (int axis = 0; axis < 2; axis++) {
-            float lo = centers[axis] - halves[axis], hi = centers[axis] + halves[axis];
+            float lo = los[axis], hi = his[axis];
             if (Math.abs(deltas[axis]) < .0000001f) {
                 if (starts[axis] < lo || starts[axis] > hi) return Float.POSITIVE_INFINITY;
                 continue;

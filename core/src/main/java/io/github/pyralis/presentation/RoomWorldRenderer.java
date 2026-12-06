@@ -136,7 +136,9 @@ final class RoomWorldRenderer implements AutoCloseable {
             shapes.rect(box.x, box.y, box.width, box.height);
         }
         if (targetId != null) session.enemies().stream().filter(entity -> entity.getId() == targetId && entity.isAlive()).findFirst().ifPresent(entity -> {
-            shapes.setColor(Color.GOLD); shapes.circle(entity.getPosition().getX(), entity.getPosition().getY(), entity.getHitboxSize() * 0.7f, 24);
+            shapes.setColor(Color.GOLD);
+            float centerY = entity.getPosition().getY() + entity.getHitboxSize() * 0.35f;
+            shapes.circle(entity.getPosition().getX(), centerY, entity.getHitboxSize() * 0.95f, 24);
         });
         if (Boolean.getBoolean("pyralis.debugHitboxes")) for (CombatEntity actor : actors) {
             var box = RoomPlaySession.hitbox(actor); shapes.setColor(actor == session.player() ? Color.GREEN : Color.CORAL);

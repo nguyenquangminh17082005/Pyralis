@@ -4,8 +4,9 @@ import io.github.pyralis.combat.DamageType;
 import java.util.Objects;
 
 /**
- * Cấu hình chu kỳ bẫy 4x4 (Phase 5 - C5.1).
- * Mọi thời lượng đều là bội số chính xác của tick 1/60s để ổn định theo simulation clock.
+ * Cấu hình chu kỳ bẫy 3x3 (Phase 5 - C5.1).
+ * - C2 (c2_r2): chờ cơ sở 1.20s, báo trước 0.80s, nổ 0.40s, nghỉ 2.60s, 14 ST vật lý.
+ * - C3 (c3_r2): chờ cơ sở 1.00s, báo trước 0.70s, nổ 0.40s, nghỉ 2.20s, 16 ST vật lý.
  */
 public record HazardCycleConfig(
         float waitingDuration,
@@ -26,14 +27,14 @@ public record HazardCycleConfig(
         Objects.requireNonNull(damageType, "damageType");
     }
 
-    /** Cấu hình mặc định phòng thử C2 (c2_r2): tổng chu kỳ 4.30s, báo trước 0.90s, 14 damage phép. */
+    /** Cấu hình C2: báo trước 0.80s đủ cho Đấu sĩ đi bộ lách mép, 14 damage vật lý. */
     public static HazardCycleConfig chapter2Default() {
-        return new HazardCycleConfig(1.80f, 0.90f, 0.45f, 1.15f, 14, DamageType.MAGICAL);
+        return new HazardCycleConfig(1.20f, 0.80f, 0.40f, 2.60f, 14, DamageType.PHYSICAL);
     }
 
-    /** Cấu hình căng tay hơn nếu nhóm mở rộng sang phòng thường C3: tổng chu kỳ 3.80s, báo trước 0.80s, 16 damage phép. */
+    /** Cấu hình C3: nhịp nhanh hơn một bậc, báo trước 0.70s, 16 damage vật lý. */
     public static HazardCycleConfig chapter3Default() {
-        return new HazardCycleConfig(1.50f, 0.80f, 0.45f, 1.05f, 16, DamageType.MAGICAL);
+        return new HazardCycleConfig(1.00f, 0.70f, 0.40f, 2.20f, 16, DamageType.PHYSICAL);
     }
 
     public static HazardCycleConfig forChapter(int chapterNumber) {

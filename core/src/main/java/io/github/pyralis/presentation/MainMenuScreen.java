@@ -2,15 +2,21 @@ package io.github.pyralis.presentation;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.ui.Dialog;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.badlogic.gdx.scenes.scene2d.ui.Dialog;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.ui.Value;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
+import com.badlogic.gdx.utils.Align;
 import io.github.pyralis.PyralisGame;
 
 /** Main menu entry point for new/continued campaigns and the class upgrade view. */
 public final class MainMenuScreen extends UiScreen {
+    private static final String INTRO_TAGLINE =
+            "Pyralis đã hóa tro, nhưng Ngọn Lửa vẫn giữ các linh hồn ở lại. "
+                    + "Hãy bước qua Cổng Tro và khép lại vòng lặp.";
+
     public MainMenuScreen(PyralisGame game, String message) {
         super(game);
         build(message);
@@ -26,11 +32,17 @@ public final class MainMenuScreen extends UiScreen {
 
         Table panel = new Table(game.skin());
         panel.setBackground(game.skin().getDrawable("panel"));
-        panel.pad(38f, 54f, 34f, 54f);
+        panel.pad(28f, 54f, 26f, 54f);
         panel.defaults().width(390f).height(48f).pad(5f);
 
         panel.add(new Label("PYRALIS", game.skin(), "hero")).height(64f).padBottom(2f).row();
-        panel.add(new Label("Kẻ Thắp Lửa Vô Danh", game.skin(), "gold")).height(34f).padBottom(18f).row();
+        panel.add(new Label("Kẻ Thắp Lửa Vô Danh", game.skin(), "gold")).height(30f).padBottom(4f).row();
+
+        Label tagline = new Label(INTRO_TAGLINE, game.skin(), "small");
+        tagline.setAlignment(Align.center);
+        tagline.setWrap(true);
+        tagline.setColor(0.86f, 0.80f, 0.72f, 0.92f);
+        panel.add(tagline).width(440f).height(Value.prefHeight).padTop(2f).padBottom(14f).row();
 
         TextButton newCampaign = new TextButton("Chơi mới", game.skin());
         newCampaign.addListener(action(this::confirmNewCampaign));
@@ -43,7 +55,7 @@ public final class MainMenuScreen extends UiScreen {
 
         TextButton stats = new TextButton("Chỉ số & Kỹ năng", game.skin());
         stats.addListener(action(() -> game.showClassStats("fighter")));
-        panel.add(stats).padTop(12f).row();
+        panel.add(stats).padTop(10f).row();
 
         TextButton journal = new TextButton("Nhật ký", game.skin());
         journal.addListener(action(game::showJournal));
@@ -56,8 +68,9 @@ public final class MainMenuScreen extends UiScreen {
         TextButton exit = new TextButton("Thoát", game.skin());
         exit.addListener(action(Gdx.app::exit));
         panel.add(exit).padTop(6f).row();
-        TextButton credits = new TextButton("Credits & nguồn", game.skin(), "small"); credits.addListener(action(game::showCredits));
-        panel.add(credits).height(34).row();
+        TextButton credits = new TextButton("Credits & nguồn", game.skin(), "small");
+        credits.addListener(action(game::showCredits));
+        panel.add(credits).height(34f).row();
 
         if (message != null && !message.isBlank()) {
             Label status = new Label(message, game.skin(), "small");

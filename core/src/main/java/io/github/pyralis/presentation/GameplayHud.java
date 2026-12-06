@@ -103,9 +103,10 @@ final class GameplayHud implements AutoCloseable {
         equipment.setText("1: HP ×" + campaign.getHpPotions() + "   2: MP ×" + campaign.getManaPotions()
                 + "\n" + itemName(campaign.getWeaponId()) + " · " + itemName(campaign.getArmorId()));
         var combat = session.combat();
+        int dashCost = combat.dashStaminaCost();
         mobility.setText((combat.isDashing() ? "Space · Đang lướt" : combat.dashRemaining() > 0
                 ? String.format(java.util.Locale.ROOT, "Space · Hồi %.1fs", combat.dashRemaining())
-                : vitals.getStamina() < 25 ? "Space · Thiếu stamina" : "Space · Lướt (25 stamina)")
+                : vitals.getStamina() < dashCost ? "Space · Thiếu stamina" : "Space · Lướt (" + dashCost + " stamina)")
                 + (combat.potionRemaining() > 0 ? String.format(java.util.Locale.ROOT, "\nBình · Hồi %.1fs", combat.potionRemaining()) : "\nBình · Hồi chung 1 giây"));
         int skillMana = "mage".equals(campaign.getCharacterId())
                 ? SkillDefinition.PRIMORDIAL_FLAME.mana : SkillDefinition.ASH_CLEAVE.mana;

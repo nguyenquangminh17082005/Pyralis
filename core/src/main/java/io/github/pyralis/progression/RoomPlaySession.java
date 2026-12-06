@@ -17,11 +17,13 @@ import io.github.pyralis.world.RoomGeometry;
 import io.github.pyralis.world.WorldPoint;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
-/** Connects existing B entities, C spawning and D room/portal state without a second wallet. */
+/** Connects existing B entities, C spawning/hazards and D room/portal state without a second wallet. */
 public final class RoomPlaySession implements AutoCloseable {
-    /** Phase 5 A5.1: chỉ thử nghiệm bẫy 4x4 trên 1 phòng thường C2 (c2_r2). */
+    /** Phase 5 A5.1: bật bẫy 3x3 trên phòng giữa C2 (c2_r2) và C3 (c3_r2). */
     public static final String PHASE5_HAZARD_ROOM_ID = "c2_r2";
+    public static final Set<String> PHASE5_HAZARD_ROOM_IDS = Set.of("c2_r2", "c3_r2");
 
     private final CampaignSession campaign;
     private final RoomDefinition definition;
@@ -34,12 +36,20 @@ public final class RoomPlaySession implements AutoCloseable {
     private final PlayerMovement movement;
     private final io.github.pyralis.combat.RoomCombatRuntime combat;
     private final HazardCycleController hazards;
-    private HazardTriggerSink hazardSink = HazardTriggerSink.NOOP;
+    private HazardTriggerSink hazardTriggerSink = HazardTriggerSink.NOOP;
     private float simulationTime;
     private boolean gameplayBlocked;
 
     public List<HazardZone> activeHazards() {
-        return PHASE5_HAZARD_ROOM_ID.equals(definition.id()) ? geometry.hazards() : List.of();
+        return PHASE5_HAZARD_ROOM_IDS.contains(definition.id()) ? geometry.hazards() : List.of();
+    }
+
+    public List<HazardStateView> hazardStates() {
+        return hazards.views();
+    }
+
+    public void setHazardTriggerSink(HazardTriggerSink sink) {
+        this.hazardTriggerSink = sink == null ? HazardTriggerSink.NOOP : sink;
     }
 
     public RoomPlaySession(CampaignSession campaign, RoomDefinition definition,
@@ -63,12 +73,16 @@ public final class RoomPlaySession implements AutoCloseable {
     public RoomPlaySession(CampaignSession campaign, RoomDefinition definition, RoomGeometry geometry,
                            VitalsDto entryVitals, io.github.pyralis.combat.CombatCarryover entryCombat,
                            io.github.pyralis.world.NavigationMap navigation, java.util.function.DoubleSupplier random) {
-        if (entryCombat != null && entryVitals == null) throw new IllegalArgumentException("Carryover requires current vitals");
+        if (entryCombat != null && entryVitals == null) {
+            throw new IllegalArgumentException("Carryover requires current vitals");
+        }
         this.campaign = campaign;
         this.definition = definition;
         this.geometry = geometry;
         room = new RoomSession(definition, campaign.getCampaignId());
-        if (!room.matchesCampaign(campaign)) throw new IllegalArgumentException("Room/campaign mismatch");
+        if (!room.matchesCampaign(campaign)) {
+            throw new IllegalArgumentException("Room/campaign mismatch");
+        }
         movement = new PlayerMovement(geometry.collision());
         player = PlayableCharacterFactory.create(campaign, geometry.playerSpawn());
         if (entryVitals != null) {
@@ -79,7 +93,9 @@ public final class RoomPlaySession implements AutoCloseable {
         requireFree(player);
         for (var entry : definition.enemies()) {
             WorldPoint spawn = geometry.enemySpawns().get(entry.spawnId());
-            if (spawn == null) throw new IllegalArgumentException("Missing spawn: " + entry.spawnId());
+            if (spawn == null) {
+                throw new IllegalArgumentException("Missing spawn: " + entry.spawnId());
+            }
             EnemyCombatEntity enemy = EntityFactory.createEnemy(entry.definitionId(),
                     RoomCatalog.chapterNumber(definition.chapterId()), spawn.x(), spawn.y());
             requireFree(enemy);
@@ -87,27 +103,34 @@ public final class RoomPlaySession implements AutoCloseable {
             enemies.add(enemy);
         }
         room.completeSpawn(enemies.stream().map(EnemyCombatEntity::getId).toList());
+
+        long hazardSeed = 2026L ^ definition.id().hashCode() ^ room.getRoomInstanceId().hashCode();
+        hazards = HazardCycleController.forRoom(definition, activeHazards(), geometry.collision(), hazardSeed);
+
         combat = new io.github.pyralis.combat.RoomCombatRuntime(player, enemies, geometry.collision(),
                 room.getRoomInstanceId(), () -> room.getState() == RoomState.ACTIVE && !gameplayBlocked, random);
-        hazards = HazardCycleController.forRoom(definition, activeHazards(), definition.id().hashCode());
-        if (!hazards.isEmpty() && PHASE5_HAZARD_ROOM_ID.equals(definition.id())) {
-            hazards.connectMovement(io.github.pyralis.controller.HazardMovementConfig.chapter2Room2(),
-                    geometry.collision(), () -> new WorldPoint(player.getPosition().getX(), player.getPosition().getY()));
-        }
-        combat.connectHazards(hazards::views);
+        combat.connectHazards(this::hazardStates);
         combat.restore(entryCombat);
-        if (navigation != null) combat.connectEnemies(enemies, navigation);
+        if (navigation != null) {
+            combat.connectEnemies(enemies, navigation);
+        }
     }
 
     public void tick(float delta, Vector2 direction) {
-        if (!Float.isFinite(delta) || delta < 0) throw new IllegalArgumentException("Invalid tick delta");
-        if (gameplayBlocked) return;
+        if (!Float.isFinite(delta) || delta < 0) {
+            throw new IllegalArgumentException("Invalid tick delta");
+        }
+        if (gameplayBlocked) {
+            return;
+        }
         RoomState state = room.getState();
         if (state == RoomState.FAILED || state == RoomState.STORY || state == RoomState.VICTORY
-                || state == RoomState.TRANSITIONING || state == RoomState.DISPOSED) return;
+                || state == RoomState.TRANSITIONING || state == RoomState.DISPOSED) {
+            return;
+        }
         if (player.getVitals().isDead()) {
+            hazards.deactivateOnRoomClear();
             combat.stop();
-            hazards.close();
             room.finishCombatTick(false, campaign);
             return;
         }
@@ -120,9 +143,20 @@ public final class RoomPlaySession implements AutoCloseable {
         if (room.getState() == RoomState.ACTIVE) {
             simulationTime += combatDelta;
             combat.move(direction, combatDelta);
-            hazards.update(combatDelta, simulationTime, hazardSink);
+            float dirX = direction == null ? 0f : direction.x;
+            float dirY = direction == null ? 0f : direction.y;
+            hazards.update(
+                    combatDelta,
+                    simulationTime,
+                    player.getPosition().getX(),
+                    player.getPosition().getY(),
+                    dirX,
+                    dirY,
+                    hazardTriggerSink
+            );
             combat.update(combatDelta, simulationTime);
         } else if (room.getState() == RoomState.PORTAL_READY) {
+            combat.updateFacing(direction);
             Rectangle moved = movement.move(hitbox(player), direction,
                     player.getEffectiveStats().getTotalRunSpeed(), delta);
             player.getPosition().setX(moved.x + moved.width / 2f);
@@ -131,8 +165,8 @@ public final class RoomPlaySession implements AutoCloseable {
         RoomState beforeFinish = room.getState();
         room.finishCombatTick(!player.getVitals().isDead(), campaign);
         if (beforeFinish == RoomState.ACTIVE && room.getState() != RoomState.ACTIVE) {
-            combat.stop();
             hazards.deactivateOnRoomClear();
+            combat.stop();
         }
         if (room.markPortalPreparedOnce() && definition.nextRoomId() != null) {
             portals.prepare(definition.id(), definition.chapterId(), definition.nextRoomId(),
@@ -167,11 +201,6 @@ public final class RoomPlaySession implements AutoCloseable {
     public List<EnemyCombatEntity> enemies() { return enemiesView; }
     public PortalService portals() { return portals; }
     public RoomGeometry geometry() { return geometry; }
-    public List<HazardStateView> hazardStates() { return hazards.views(); }
-
-    public void setHazardTriggerSink(HazardTriggerSink sink) {
-        this.hazardSink = sink == null ? HazardTriggerSink.NOOP : sink;
-    }
 
     public void setGameplayBlocked(boolean blocked) {
         gameplayBlocked = blocked;
@@ -183,6 +212,7 @@ public final class RoomPlaySession implements AutoCloseable {
     @Override
     public void close() {
         hazards.close();
+        hazardTriggerSink = HazardTriggerSink.NOOP;
         combat.close();
         portals.releaseActivePortal();
         enemies.forEach(entity -> entity.setDeathListener(null));

@@ -2,6 +2,7 @@ package io.github.pyralis.combat;
 
 import com.badlogic.gdx.math.Vector2;
 import io.github.pyralis.audio.CombatAudioEvent;
+import io.github.pyralis.controller.HazardStateView;
 import io.github.pyralis.model.CombatEntity;
 import io.github.pyralis.model.Entity;
 import io.github.pyralis.model.MeleeEntity;
@@ -10,18 +11,21 @@ import io.github.pyralis.world.CollisionWorld;
 import io.github.pyralis.world.WorldPoint;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
-import io.github.pyralis.controller.HazardStateView;
 import java.util.function.Supplier;
 
 /** Player commands, survival timers, room-owned C controllers and one ordered damage pass. */
 public final class RoomCombatRuntime implements CombatContext.Actions, AutoCloseable {
+    private static final int ASH_CLEAVE_HEAL_PER_HIT = 5;
+
     public record Trace(float x, float y, float angle, float range, float cone, float expiresAt, boolean skill) {}
     private final CombatEntity player;
     private final Map<Long, CombatEntity> entities = new LinkedHashMap<>();
@@ -38,6 +42,7 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
     private final Skill skill;
     private final SkillDefinition skillDefinition;
     private final List<Trace> traces = new ArrayList<>();
+    private final Set<Long> ashCleaveAttackIds = new HashSet<>();
     private final CombatVisualState visuals = new CombatVisualState();
     private final List<Consumer<CombatHitEvent>> hitListeners = new ArrayList<>();
     private Consumer<CombatAudioEvent> audio = ignored -> {};
@@ -60,6 +65,11 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
         hazardDamage = new HazardZoneDamage(damage);
         damage.onHitResult((event, result) -> {
             survival.onHit(event);
+            if (event.getAttackerId() == player.getId()
+                    && ashCleaveAttackIds.contains(event.getAttackId())
+                    && !player.getVitals().isDead()) {
+                player.getVitals().modifyHp(ASH_CLEAVE_HEAL_PER_HIT, player.getBaseStats().getMaxHp());
+            }
             emit(CombatAudioEvent.Kind.HIT);
             var target = entities.get(event.getTargetId());
             if (target == null) return;
@@ -92,8 +102,9 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
 
     public void connectEnemies(List<io.github.pyralis.model.EnemyCombatEntity> enemies, io.github.pyralis.world.NavigationMap navigation) {
         if (enemiesAI != null || closed) throw new IllegalStateException("AI already connected/closed");
-        enemiesAI = new EnemyCombatRuntime(player,enemies,navigation,collision,entities,damage,projectiles,()->++sequence,this::emit);
+        enemiesAI = new EnemyCombatRuntime(player, enemies, navigation, collision, entities, damage, projectiles, () -> ++sequence, this::emit);
     }
+
     /** B5.1: Gắn nguồn trạng thái bẫy từ C5.1/D5.1 để tự kiểm tra mỗi combat tick. */
     public void connectHazards(Supplier<List<HazardStateView>> hazardStates) {
         if (closed) throw new IllegalStateException("Combat runtime already closed");
@@ -120,7 +131,10 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
                 || ranged == (player instanceof MeleeEntity)) return ActionResult.BLOCKED;
         survival.face(CombatGeometry.point(victim).sub(CombatGeometry.point(player)));
         ActionResult result = basic.begin(victim, ranged, time, ++sequence);
-        if (result == ActionResult.SUCCESS) visuals.action("attack", time, ranged ? .24f : .20f);
+        if (result == ActionResult.SUCCESS) {
+            visuals.action("attack", time, ranged ? .24f : .20f);
+            if (ranged) survival.applyCastSlow(time);
+        }
         if (result == ActionResult.SUCCESS && !ranged) {
             emit(CombatAudioEvent.Kind.SWORD_SWING);
             addTrace(CombatGeometry.point(victim).sub(CombatGeometry.point(player)).angleDeg(),
@@ -162,6 +176,9 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
             projectiles.launch(player, attackId, aim, definition.speed, definition.radius, definition.range,
                     coefficient, definition.type, time, true);
         } else {
+            if (definition == SkillDefinition.ASH_CLEAVE) {
+                ashCleaveAttackIds.add(attackId);
+            }
             for (CombatEntity target : entities.values()) {
                 if (target.getTeam() == player.getTeam() || target.getVitals().isDead()) continue;
                 if (CombatGeometry.inCone(player, target, aim, definition.range, definition.coneDegrees)
@@ -173,6 +190,7 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
         player.getVitals().modifyMana(-definition.mana, player.getBaseStats().getMaxMana());
         nextSkillAt = time + definition.cooldown;
         visuals.action("skill", time, definition.speed > 0 ? .24f : .20f);
+        if (!(player instanceof MeleeEntity)) survival.applyCastSlow(time);
         emit(definition.speed > 0 ? CombatAudioEvent.Kind.PRIMORDIAL_FLAME : CombatAudioEvent.Kind.ASH_CLEAVE);
         return ActionResult.SUCCESS;
     }
@@ -185,7 +203,7 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
         visuals.update(time);
         survival.update(previous, time);
         if (basic.update(time)) emit(CombatAudioEvent.Kind.MAGE_BOLT);
-        if (enemiesAI != null) enemiesAI.update(previous,time);
+        if (enemiesAI != null) enemiesAI.update(previous, time);
         projectiles.update(previous, time);
         if (hazardStates != null) hazardDamage.applyActiveHazards(hazardStates.get(), time, List.of(player));
         damage.processCombatTick(context(), entities);
@@ -220,6 +238,7 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
     public boolean isInvulnerable() { return available() && survival.invulnerable(time); }
     public boolean canUsePotion() { return available() && survival.potionReady(time); }
     public void potionUsed() { survival.potionUsed(time); }
+    public int dashStaminaCost() { return survival.dashStaminaCost(); }
     public float dashRemaining() { return survival.dashRemaining(time); }
     public float potionRemaining() { return survival.potionRemaining(time); }
     public Vector2 facing() { return survival.facing(); }
@@ -250,7 +269,17 @@ public final class RoomCombatRuntime implements CombatContext.Actions, AutoClose
     public RoomProjectiles.PoolStats poolStats() { return projectiles.stats(); }
     public List<Trace> traces() { return List.copyOf(traces); }
 
-   public void stop() { if (enemiesAI != null) enemiesAI.stop(); hazardDamage.clear(); survival.stop(time); basic.cancel(); projectiles.clear(); damage.clear(); traces.clear(); visuals.clear(); }
+    public void stop() {
+        if (enemiesAI != null) enemiesAI.stop();
+        hazardDamage.clear();
+        ashCleaveAttackIds.clear();
+        survival.stop(time);
+        basic.cancel();
+        projectiles.clear();
+        damage.clear();
+        traces.clear();
+        visuals.clear();
+    }
 
     @Override public void close() {
         if (closed) return;
