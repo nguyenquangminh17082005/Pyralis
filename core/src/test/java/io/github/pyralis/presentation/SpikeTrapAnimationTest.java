@@ -11,30 +11,34 @@ import static org.junit.jupiter.api.Assertions.*;
 class SpikeTrapAnimationTest {
     private HazardStateView view(HazardStateView.Phase phase, float duration, float elapsed) {
         return new HazardStateView("spike", new HazardZone("spike",15,10,4,4), phase,1,900001,
-                duration-elapsed,duration,elapsed/duration,0,14,DamageType.MAGICAL);
+                duration-elapsed,duration,elapsed/duration,0,14,DamageType.PHYSICAL);
     }
     @Test void damageStartsWithVisibleTipThenRaisesAndRetractsBeforeMovement() {
-        assertEquals(0, SpikeTrapAnimation.frame(view(HazardStateView.Phase.WAITING,1.8f,.5f)));
-        assertEquals(0, SpikeTrapAnimation.frame(view(HazardStateView.Phase.WARNING,.9f,.89f)));
-        assertEquals(1, SpikeTrapAnimation.frame(view(HazardStateView.Phase.ACTIVE,.45f,0)));
-        assertEquals(2, SpikeTrapAnimation.frame(view(HazardStateView.Phase.ACTIVE,.45f,.06f)));
-        assertEquals(3, SpikeTrapAnimation.frame(view(HazardStateView.Phase.ACTIVE,.45f,.11f)));
-        assertEquals(3, SpikeTrapAnimation.frame(view(HazardStateView.Phase.ACTIVE,.45f,.44f)));
-        assertEquals(2, SpikeTrapAnimation.frame(view(HazardStateView.Phase.RECOVERING,1.15f,0)));
-        assertEquals(1, SpikeTrapAnimation.frame(view(HazardStateView.Phase.RECOVERING,1.15f,.06f)));
-        assertEquals(0, SpikeTrapAnimation.frame(view(HazardStateView.Phase.RECOVERING,1.15f,.11f)));
-        assertEquals(0, SpikeTrapAnimation.frame(view(HazardStateView.Phase.RECOVERING,1.15f,.15f)));
+        assertEquals(0, SpikeTrapAnimation.frame(view(HazardStateView.Phase.WAITING,1.2f,.5f)));
+        assertEquals(0, SpikeTrapAnimation.frame(view(HazardStateView.Phase.WARNING,.8f,.79f)));
+        assertEquals(1, SpikeTrapAnimation.frame(view(HazardStateView.Phase.ACTIVE,.40f,0)));
+        assertEquals(2, SpikeTrapAnimation.frame(view(HazardStateView.Phase.ACTIVE,.40f,.06f)));
+        assertEquals(3, SpikeTrapAnimation.frame(view(HazardStateView.Phase.ACTIVE,.40f,.11f)));
+        assertEquals(3, SpikeTrapAnimation.frame(view(HazardStateView.Phase.ACTIVE,.40f,.39f)));
+        assertEquals(2, SpikeTrapAnimation.frame(view(HazardStateView.Phase.RECOVERING,2.60f,0)));
+        assertEquals(1, SpikeTrapAnimation.frame(view(HazardStateView.Phase.RECOVERING,2.60f,.06f)));
+        assertEquals(0, SpikeTrapAnimation.frame(view(HazardStateView.Phase.RECOVERING,2.60f,.11f)));
+        assertEquals(0, SpikeTrapAnimation.frame(view(HazardStateView.Phase.RECOVERING,2.60f,.15f)));
     }
     @Test void pausedControllerKeepsIdenticalAnimationFrame() {
-        var c = new HazardCycleController(java.util.List.of(new HazardZone("spike",15,10,4,4)),
+        var c = new HazardCycleController(java.util.List.of(new HazardZone("spike",15,10,3,3)),
                 HazardCycleConfig.chapter2Default(),1);
-        c.update(2.76f,HazardTriggerSink.NOOP);
+        int frame = 0;
+        for (int i = 0; i < 500; i++) {
+            c.update(.01f, HazardTriggerSink.NOOP);
+            frame = SpikeTrapAnimation.frame(c.views().getFirst());
+            if (frame == 2) break;
+        }
         var before = c.views().getFirst();
-        int frame = SpikeTrapAnimation.frame(before);
-        assertEquals(2,frame);
-        c.setPaused(true); c.update(10,HazardTriggerSink.NOOP);
-        assertEquals(before,c.views().getFirst());
-        assertEquals(frame,SpikeTrapAnimation.frame(c.views().getFirst()));
+        assertEquals(2, frame);
+        c.setPaused(true); c.update(10, HazardTriggerSink.NOOP);
+        assertEquals(before, c.views().getFirst());
+        assertEquals(frame, SpikeTrapAnimation.frame(c.views().getFirst()));
     }
     @Test void packagedSheetHasFourDistinctTransparentPaddedFramesAndVisibleTip() throws Exception {
         var image = ImageIO.read(GameAssetDirectory.locate().resolve("sprites/hazards/spike-trap.png").toFile());

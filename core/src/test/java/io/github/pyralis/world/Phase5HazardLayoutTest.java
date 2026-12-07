@@ -1,8 +1,8 @@
 package io.github.pyralis.world;
 
-import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import io.github.pyralis.assets.GameAssetDirectory;
+import io.github.pyralis.controller.HazardCycleController;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -43,16 +43,25 @@ class Phase5HazardLayoutTest {
                 new RoomGeometry(collision, player, enemies, portal, hazards), null)) {
             // Real RoomPlaySession wiring, with actual TMX geometry; AI omitted for this movement fixture.
             while (session.room().getState() == io.github.pyralis.progression.RoomState.LOADING)
-                session.tick(1f / 60, Vector2.Zero);
+                session.tick(1f / 60f, Vector2.Zero);
+            assertEquals(HazardCycleController.DEFAULT_DYNAMIC_HAZARD_COUNT, session.hazardStates().size());
             var before = session.hazardStates().getFirst().zone();
-            session.tick(.5f, Vector2.Zero);
-            var after = session.hazardStates().getFirst().zone();
-            assertTrue(after.x() < before.x(), "Runtime trap must follow the player at the left entry");
-            assertEquals(.5f, Math.hypot(after.x() - before.x(), after.y() - before.y()), .0001f);
-            assertFalse(collision.isBlocked(after.bounds()));
+            boolean relocatedNearEntry = false;
+            for (int i = 0; i < 180; i++) {
+                session.tick(1f / 60f, Vector2.Zero);
+                for (var state : session.hazardStates()) {
+                    assertEquals(HazardCycleController.HAZARD_SIZE_TILES, state.zone().width(), 1e-4f);
+                    assertEquals(HazardCycleController.HAZARD_SIZE_TILES, state.zone().height(), 1e-4f);
+                    assertFalse(collision.isBlocked(state.zone().bounds()));
+                    if ((state.isWarning() || state.isActive()) && state.zone().x() < before.x()) {
+                        relocatedNearEntry = true;
+                    }
+                }
+            }
+            assertTrue(relocatedNearEntry, "Runtime 3x3 trap must relocate near the player at the left entry");
             var paused = session.hazardStates();
             session.setGameplayBlocked(true);
-            session.tick(5, Vector2.Zero);
+            session.tick(5f, Vector2.Zero);
             assertEquals(paused, session.hazardStates());
         }
         assertEquals(4f, zone.width(), 0.01f);

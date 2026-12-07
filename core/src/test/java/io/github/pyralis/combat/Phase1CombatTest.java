@@ -108,7 +108,7 @@ class Phase1CombatTest {
             assertEquals(ActionResult.NOT_ENOUGH_MANA,runtime.requestSkill(new WorldPoint(9,5.5f))); assertEquals(0,runtime.skillRemaining());
             player.getVitals().modifyMana(81,100);
             assertEquals(ActionResult.SUCCESS,runtime.requestSkill(new WorldPoint(2.5f,5.5f)));
-            runtime.update(.1f,.1f); assertTrue(runtime.projectiles().getFirst().x()>2.5f); assertEquals(76,player.getVitals().getMana());
+            runtime.update(.1f,.1f); assertTrue(runtime.projectiles().getFirst().x()>2.5f); assertEquals(70,player.getVitals().getMana());
         }
     }
     @Test void flameHitsOnlyTheFirstEnemyAndSnapshotsMetaAndWeaponAtLaunch() {
@@ -126,7 +126,7 @@ class Phase1CombatTest {
             assertEquals(ActionResult.SUCCESS,runtime.requestSkill(new WorldPoint(10,5.5f)));
             runtime.update(1f/15f,1f/15f); runtime.update(1f/15f,2f/15f);
             assertEquals(mob.getMaxHp(),mob.getHp()); assertTrue(runtime.projectiles().isEmpty());
-            assertEquals(76,player.getVitals().getMana());
+            assertEquals(70,player.getVitals().getMana());
         }
     }
     @Test void rangeClipsLargeStepBeforeCheckingTargetsAndPoolCanBeReusedFiftyTimes() {
@@ -136,7 +136,7 @@ class Phase1CombatTest {
             for(int i=0;i<50;i++) {
                 player.getVitals().setInitialMana(100,100);
                 assertEquals(ActionResult.SUCCESS,runtime.requestSkill(new WorldPoint(22,5.5f)));
-                time+=4.1f; runtime.update(4.1f,time);
+                time+=5.1f; runtime.update(5.1f,time);
                 assertEquals(beyond.getMaxHp(),beyond.getHp()); assertEquals(0,runtime.poolStats().active());
                 assertEquals(2.5f,player.getPosition().getX());
             }

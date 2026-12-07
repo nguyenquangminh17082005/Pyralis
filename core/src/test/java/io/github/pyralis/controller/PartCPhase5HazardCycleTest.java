@@ -28,7 +28,7 @@ class PartCPhase5HazardCycleTest {
     private static final float DT = 1f / 60f;
 
     @Test
-    void c5_1_forRoomExpandsToFiveThreeByThreeHazardsWithUpdatedTimings() {
+    void c5_1_forRoomExpandsToDynamicThreeByThreeHazardsWithUpdatedTimings() {
         HazardZone authored = new HazardZone("hazard-4x4-center", 14f, 8f, 4f, 4f);
         HazardCycleController c2 = HazardCycleController.forRoom(
                 RoomCatalog.room(RoomPlaySession.PHASE5_HAZARD_ROOM_ID),
@@ -36,24 +36,33 @@ class PartCPhase5HazardCycleTest {
                 2026L
         );
 
-        assertEquals(5, c2.views().size());
-        assertEquals(0.55f, c2.config().warningDuration(), 1e-4f);
+        assertEquals(HazardCycleController.DEFAULT_DYNAMIC_HAZARD_COUNT, c2.views().size());
+        assertEquals(1.20f, c2.config().waitingDuration(), 1e-4f);
+        assertEquals(0.80f, c2.config().warningDuration(), 1e-4f);
         assertEquals(0.40f, c2.config().activeDuration(), 1e-4f);
-        assertEquals(3.00f, c2.config().recoverDuration(), 1e-4f);
+        assertEquals(2.60f, c2.config().recoverDuration(), 1e-4f);
+        assertEquals(DamageType.PHYSICAL, c2.config().damageType());
         for (HazardStateView view : c2.views()) {
             assertEquals(3f, view.zone().width(), 1e-4f);
             assertEquals(3f, view.zone().height(), 1e-4f);
             assertEquals(HazardStateView.Phase.WAITING, view.phase());
         }
 
-        HazardCycleConfig c3Config = HazardCycleConfig.forChapter(3);
-        assertEquals(0.50f, c3Config.warningDuration(), 1e-4f);
-        assertEquals(0.40f, c3Config.activeDuration(), 1e-4f);
-        assertEquals(2.50f, c3Config.recoverDuration(), 1e-4f);
+        HazardCycleController c3 = HazardCycleController.forRoom(
+                RoomCatalog.room("c3_r2"),
+                List.of(authored),
+                2026L
+        );
+        assertEquals(HazardCycleController.CHAPTER3_DYNAMIC_HAZARD_COUNT, c3.views().size());
+        assertEquals(1.00f, c3.config().waitingDuration(), 1e-4f);
+        assertEquals(0.70f, c3.config().warningDuration(), 1e-4f);
+        assertEquals(0.40f, c3.config().activeDuration(), 1e-4f);
+        assertEquals(2.20f, c3.config().recoverDuration(), 1e-4f);
+        assertEquals(DamageType.PHYSICAL, c3.config().damageType());
     }
 
     @Test
-    void c5_1_fiveThreeByThreeHazardsSpawnNearMovingPlayerWithoutClippingWalls() {
+    void c5_1_dynamicThreeByThreeHazardsSpawnNearMovingPlayerWithoutClippingWalls() {
         CollisionWorld collision = borderedRoomCollision(32, 20);
         HazardZone authored = new HazardZone("hazard-4x4-center", 14f, 8f, 4f, 4f);
 
@@ -67,7 +76,7 @@ class PartCPhase5HazardCycleTest {
 
         float playerX = 8f, playerY = 10f;
         float simTime = 0f;
-        int ticks = Math.round(18f / DT);
+        int ticks = Math.round(24f / DT);
         Set<Long> uniqueAttackIds = new HashSet<>();
 
         for (int i = 0; i < ticks; i++) {
@@ -89,18 +98,18 @@ class PartCPhase5HazardCycleTest {
             }
         }
 
-        assertTrue(sink.warnings.size() >= 15, "5 bẫy trong 18s phải kích hoạt ít nhất 15 đợt");
-        assertTrue(sink.activeStarts.size() >= 15);
+        assertTrue(sink.warnings.size() >= 10, "3 bẫy trong 24s phải kích hoạt ít nhất 10 đợt");
+        assertTrue(sink.activeStarts.size() >= 9);
         for (ActiveStartEvent e : sink.activeStarts) {
             assertTrue(uniqueAttackIds.add(e.attackId()), "Mỗi lượt ACTIVE phải có attackId duy nhất");
             assertEquals(0.40f, e.duration(), 1e-4f);
-            assertEquals(DamageType.MAGICAL, e.damageType());
+            assertEquals(DamageType.PHYSICAL, e.damageType());
         }
 
         long relocatedCount = sink.warnings.stream()
                 .filter(ev -> Math.abs(ev.zone().x() - 14f) > 0.1f || Math.abs(ev.zone().y() - 8f) > 0.1f)
                 .count();
-        assertTrue(relocatedCount >= 10, "Bẫy phải dịch chuyển theo vùng di chuyển của nhân vật");
+        assertTrue(relocatedCount >= 6, "Bẫy phải dịch chuyển theo vùng di chuyển của nhân vật");
     }
 
     @Test
@@ -130,7 +139,7 @@ class PartCPhase5HazardCycleTest {
 
         controller.reset();
         assertFalse(controller.isClosed());
-        assertEquals(5, controller.views().size());
+        assertEquals(HazardCycleController.DEFAULT_DYNAMIC_HAZARD_COUNT, controller.views().size());
         assertTrue(controller.views().stream().allMatch(v -> v.phase() == HazardStateView.Phase.WAITING));
     }
 

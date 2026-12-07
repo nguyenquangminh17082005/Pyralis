@@ -62,10 +62,10 @@ class Phase2SurvivalTest {
     @Test void dashHasExactDistanceNormalizedDiagonalAndCanPassAnEnemyWithoutDamage() {
         for(Vector2 direction:List.of(new Vector2(1,0),new Vector2(1,1)))try(var f=new Fixture("fighter",false)) {
             var start=new Vector2(f.player.getPosition().getX(),f.player.getPosition().getY());
-            assertEquals(ActionResult.SUCCESS,f.combat.requestDash(direction));assertEquals(75,f.player.getVitals().getStamina());
+            assertEquals(ActionResult.SUCCESS,f.combat.requestDash(direction));assertEquals(82,f.player.getVitals().getStamina());
             for(int i=0;i<12;i++)f.step(.015f);
             assertEquals(1.62f,start.dst(new Vector2(f.player.getPosition().getX(),f.player.getPosition().getY())),.0001f);
-            assertFalse(f.combat.isDashing());assertEquals(f.enemy.getMaxHp(),f.enemy.getHp());assertEquals(75,f.player.getVitals().getStamina());
+            assertFalse(f.combat.isDashing());assertEquals(f.enemy.getMaxHp(),f.enemy.getHp());assertEquals(82,f.player.getVitals().getStamina());
         }
     }
     @Test void idleDashUsesLastLookDirectionAndLocksItDuringMovement() {
@@ -78,15 +78,15 @@ class Phase2SurvivalTest {
         try(var f=new Fixture("fighter",true)) {
             f.player.getPosition().setX(3.5f);f.combat.requestDash(new Vector2(1,0));f.step(.18f);
             assertTrue(f.player.getPosition().getX()<=3.70001f);assertTrue(f.player.getPosition().getX()>3.69f);
-            assertFalse(f.combat.isDashing());assertFalse(f.combat.isInvulnerable());assertTrue(f.combat.dashRemaining()>.6f);
+            assertFalse(f.combat.isDashing());assertFalse(f.combat.isInvulnerable());assertTrue(f.combat.dashRemaining()>.4f);
         }
     }
     @Test void failedDashNeverSpendsAndStaminaRecoversOnlyAfterOneSecond() {
         try(var f=new Fixture("fighter",false)) {
-            f.player.getVitals().setInitialStamina(24,100);assertEquals(ActionResult.NOT_ENOUGH_STAMINA,f.combat.requestDash(Vector2.X));assertEquals(24,f.player.getVitals().getStamina());
+            f.player.getVitals().setInitialStamina(17,100);assertEquals(ActionResult.NOT_ENOUGH_STAMINA,f.combat.requestDash(Vector2.X));assertEquals(17,f.player.getVitals().getStamina());
             f.player.getVitals().setInitialStamina(100,100);f.combat.requestDash(Vector2.X);
-            assertEquals(ActionResult.ON_COOLDOWN,f.combat.requestDash(Vector2.X));assertEquals(75,f.player.getVitals().getStamina());
-            f.step(.99f);assertEquals(75,f.player.getVitals().getStamina());f.step(.06f);assertEquals(76,f.player.getVitals().getStamina());
+            assertEquals(ActionResult.ON_COOLDOWN,f.combat.requestDash(Vector2.X));assertEquals(82,f.player.getVitals().getStamina());
+            f.step(.99f);assertEquals(82,f.player.getVitals().getStamina());f.step(.06f);assertEquals(83,f.player.getVitals().getStamina());
         }
     }
     @Test void dashCancelsBothWindupsWithoutRefundingAttackCooldownAndBlocksSkills() {
@@ -102,10 +102,17 @@ class Phase2SurvivalTest {
     @Test void dashInvulnerabilityEndsAtPointTwelveAndHurtWindowEndsAtPointTwentyFive() {
         try(var f=new Fixture("fighter",false)) {
             f.combat.requestDash(Vector2.X);
-            f.incoming(1,.119f,DamageType.PHYSICAL);f.incoming(2,.12f,DamageType.PHYSICAL);f.incoming(3,.13f,DamageType.MAGICAL);
-            f.step(.18f);assertEquals(105,f.player.getVitals().getHp());assertEquals(1,f.rolls.get());
-            f.incoming(4,.369f,DamageType.PHYSICAL);f.incoming(5,.37f,DamageType.PHYSICAL);f.step(.2f);
+            f.incoming(1,.179f,DamageType.PHYSICAL);f.incoming(2,.18f,DamageType.PHYSICAL);f.incoming(3,.19f,DamageType.MAGICAL);
+            f.step(.20f);assertEquals(105,f.player.getVitals().getHp());assertEquals(1,f.rolls.get());
+            f.incoming(4,.429f,DamageType.PHYSICAL);f.incoming(5,.43f,DamageType.PHYSICAL);f.step(.25f);
             assertEquals(90,f.player.getVitals().getHp());assertEquals(2,f.rolls.get());
+        }
+        try(var f=new Fixture("mage",false)) {
+            f.combat.requestDash(Vector2.X);
+            f.incoming(1,.119f,DamageType.PHYSICAL);f.incoming(2,.12f,DamageType.PHYSICAL);f.incoming(3,.13f,DamageType.MAGICAL);
+            f.step(.18f);assertEquals(68,f.player.getVitals().getHp());assertEquals(1,f.rolls.get());
+            f.incoming(4,.369f,DamageType.PHYSICAL);f.incoming(5,.37f,DamageType.PHYSICAL);f.step(.2f);
+            assertEquals(51,f.player.getVitals().getHp());assertEquals(2,f.rolls.get());
         }
     }
     @Test void simultaneousHitsUseOneProtectionWindowForBothDamageTypesAndNoExtraCritRoll() {
@@ -188,7 +195,7 @@ class Phase2SurvivalTest {
             scene.tick(.8f,Vector2.Zero);scene.combat().requestSkill(new WorldPoint(20,10.5f));assertEquals(1,scene.combat().poolStats().active());
             scene.player().receiveDamage(new DamageResult(9999));scene.tick(1,Vector2.X);
             assertEquals(RoomState.FAILED,scene.room().getState());assertEquals(0,scene.combat().poolStats().active());
-            assertEquals(0,scene.simulationTime());assertEquals(76,scene.player().getVitals().getMana());
+            assertEquals(0,scene.simulationTime());assertEquals(70,scene.player().getVitals().getMana());
         }
     }
     @Test void fullManaPotionDiscardsOldFractionBeforeTheNextSkill() {
@@ -196,7 +203,7 @@ class Phase2SurvivalTest {
             scene.tick(.8f,Vector2.Zero);scene.player().getVitals().setInitialMana(70,100);scene.tick(.2f,Vector2.Zero);
             assertTrue(PotionService.use(scene,false));assertEquals(100,scene.player().getVitals().getMana());
             scene.combat().requestSkill(new WorldPoint(20,10.5f));scene.tick(.2f,Vector2.Zero);
-            assertEquals(76,scene.player().getVitals().getMana());
+            assertEquals(70,scene.player().getVitals().getMana());
         }
     }
     @Test void newChapterAndContinueUseCheckpointVitalsAndFreshTimers() {
