@@ -1,0 +1,5 @@
+scenario,width,height,samples,meanWorkMs,p95WorkMs,p99WorkMs,meanFrameMs,p95FrameMs,observedFps,peakJavaHeapMiB
+fighter-seven-mobs,1280,720,360,3.142,3.805,4.197,16.667,16.717,60.00,79.4
+mage-seven-mobs,1280,720,360,2.742,3.204,3.497,16.667,16.771,60.00,126.6
+mage-old-king,1280,720,360,2.833,3.348,3.860,16.667,16.738,60.00,179.4
+mage-1080p,1920,1055,360,4.461,5.890,6.631,16.667,16.775,60.00,224.9

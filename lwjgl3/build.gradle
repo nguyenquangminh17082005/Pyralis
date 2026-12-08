@@ -1,0 +1,43 @@
+plugins {
+    id 'application'
+}
+
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:${rootProject.gdxVersion}"
+    runtimeOnly "com.badlogicgames.gdx:gdx-platform:${rootProject.gdxVersion}:natives-desktop"
+}
+
+configurations.configureEach {
+    resolutionStrategy.eachDependency { dependency ->
+        if (dependency.requested.group == 'org.lwjgl') {
+            dependency.useVersion(rootProject.property('lwjgl3Version'))
+            dependency.because('Use the pinned LWJGL version required for Java 25+ compatibility.')
+        }
+    }
+}
+
+application {
+    applicationName = 'pyralis'
+    mainClass = 'io.github.pyralis.lwjgl3.Lwjgl3Launcher'
+}
+
+tasks.named('run') {
+    workingDir = rootProject.projectDir
+}
+
+distributions {
+    main {
+        contents {
+            from(rootProject.file('tools/distribution/pyralis-review.bat')) { into 'bin' }
+            from(rootProject.file('tools/distribution/README-REVIEW.txt'))
+            from(rootProject.file('docs')) {
+                include 'e5-audio.md', 'credits.md', 'sound-effects.md', 'phase1-combat.md', 'phase2-survival.md', 'phase3-enemies.md', 'phase4-campaign.md', 'phase4-core-playthrough.csv', 'phase4-native-playthrough.csv', 'phase5-playtest.md', 'phase5-manual-checklist.md', 'phase5-performance.csv', 'phase5-native-playthrough.csv', 'phase5-graphics.txt', 'phase5-machine.json', 'bcd-local-playtest-plan.md', 'screenshots/phase5/*.png'
+                into 'docs'
+            }
+            from(rootProject.file('assets')) {
+                into 'assets'
+            }
+        }
+    }
+}

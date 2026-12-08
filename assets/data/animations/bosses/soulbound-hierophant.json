@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1, "bossAssetId": "soulbound-hierophant", "texture": "textures/bosses/soulbound-hierophant.png",
+  "frameWidth": 96, "frameHeight": 96, "columns": 4, "rows": 3,
+  "frameOrder": "row-major-from-top-left", "defaultFacing": "right", "leftFacing": "flip-horizontal",
+  "anchorTopLeftPixels": {"x":48,"y":90}, "originBottomLeftPixels": {"x":48,"y":6},
+  "floating": false, "textureFilter": "Nearest",
+  "animations": {
+    "idle":{"frames":[0],"frameDurationSeconds":0.16,"loop":true},
+    "move":{"frames":[0,1,2,3],"frameDurationSeconds":0.16,"loop":true},
+    "primaryTelegraph":{"frames":[4,5],"phaseProgressSplit":0.5},
+    "primaryAttack":{"frames":[6,7],"frameDurationSeconds":0.10,"loop":false},
+    "primaryRecover":{"frames":[7]},
+    "secondaryTelegraph":{"frames":[8,9],"phaseProgressSplit":0.5},
+    "secondaryAttack":{"frames":[10,11],"frameDurationSeconds":0.10,"loop":false},
+    "secondaryRecover":{"frames":[11]}
+  },
+  "patternBindings":{"fan3": "primary", "ring8": "secondary"},
+  "referenceAiTiming":{
+    "phase1":{"telegraphSeconds":0.70,"recoverSeconds":0.90},
+    "phase2":{"telegraphSeconds":0.55,"recoverSeconds":0.70},
+    "dashMaxSeconds":0.40,"directionLock":"end-of-telegraph"
+  },
+  "alignment":{"mode":"feet","chestCoreTopLeftPixels":{"x":48,"y":54},"tailMaxY":84},
+  "timingSource":"BossController phase progress and attack events; art never applies damage"
+}

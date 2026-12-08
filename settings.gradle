@@ -1,0 +1,2 @@
+rootProject.name = 'pyralis'
+include 'core', 'lwjgl3'

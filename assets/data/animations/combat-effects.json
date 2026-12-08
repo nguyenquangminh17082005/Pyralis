@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "effects": [
+{
+  "id": "slash-basic", "texture": "textures/effects/slash-basic.png",
+  "frameWidth": 32, "frameHeight": 32, "columns": 3, "rows": 1,
+  "frameDurationSeconds": 0.04, "loop": false,
+  "anchorTopLeftPixels": { "x": 4, "y": 16 },
+  "originBottomLeftPixels": { "x": 4, "y": 16 },
+  "referenceRadiusPixels": 0,
+  "defaultDirection": "right", "textureFilter": "Nearest"
+},
+{
+  "id": "ash-cleave", "texture": "textures/effects/ash-cleave.png",
+  "frameWidth": 64, "frameHeight": 64, "columns": 4, "rows": 1,
+  "frameDurationSeconds": 0.05, "loop": false,
+  "anchorTopLeftPixels": { "x": 8, "y": 32 },
+  "originBottomLeftPixels": { "x": 8, "y": 32 },
+  "referenceRadiusPixels": 36,
+  "defaultDirection": "right", "textureFilter": "Nearest"
+},
+{
+  "id": "mage-bolt", "texture": "textures/effects/mage-bolt.png",
+  "frameWidth": 16, "frameHeight": 16, "columns": 2, "rows": 1,
+  "frameDurationSeconds": 0.08, "loop": true,
+  "anchorTopLeftPixels": { "x": 11, "y": 8 },
+  "originBottomLeftPixels": { "x": 11, "y": 8 },
+  "referenceRadiusPixels": 3,
+  "defaultDirection": "right", "textureFilter": "Nearest"
+},
+{
+  "id": "primordial-flame", "texture": "textures/effects/primordial-flame.png",
+  "frameWidth": 32, "frameHeight": 32, "columns": 3, "rows": 1,
+  "frameDurationSeconds": 0.06, "loop": true,
+  "anchorTopLeftPixels": { "x": 24, "y": 16 },
+  "originBottomLeftPixels": { "x": 24, "y": 16 },
+  "referenceRadiusPixels": 6,
+  "defaultDirection": "right", "textureFilter": "Nearest"
+},
+{
+  "id": "hit-flash", "texture": "textures/effects/hit-flash.png",
+  "frameWidth": 16, "frameHeight": 16, "columns": 3, "rows": 1,
+  "frameDurationSeconds": 0.04, "loop": false,
+  "anchorTopLeftPixels": { "x": 8, "y": 8 },
+  "originBottomLeftPixels": { "x": 8, "y": 8 },
+  "referenceRadiusPixels": 0,
+  "defaultDirection": "right", "textureFilter": "Nearest"
+}
+  ],
+  "gameplayTimingSource": "CombatSystem; VFX never applies damage",
+  "aimPreview": {
+    "ash-cleave": { "shape": "cone", "angleDegrees": 90, "radiusTiles": 2.2, "color": "#FFD15A", "fillAlpha": 0.18 },
+    "primordial-flame": { "shape": "ray", "maxLengthTiles": 9, "projectileRadiusTiles": 0.18, "color": "#6BF3F7", "clipAtFirstWall": true },
+    "unavailableColor": "#777777"
+  }
+}
