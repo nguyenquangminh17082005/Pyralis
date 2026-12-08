@@ -12,7 +12,7 @@ Chơi mới thay checkpoint thử hiện tại. Tiếp tục/Retry về ĐẦU c
 Điều khiển:
 WASD di chuyển. Click vào địch yêu cầu một đòn; giữ chuột không tự đánh.
 Q ngắm skill, click để dùng. Q/chuột phải/Esc hủy ngắm.
-Space lướt theo WASD hoặc hướng nhìn gần nhất, tốn 25 stamina.
+Space lướt theo WASD hoặc hướng nhìn gần nhất, pháp sư tốn 25 stamina, đấu sĩ tốn 18 stamina.
 1/2 uống HP/MP khi đang chiến đấu và không lướt; cooldown chung 1 giây.
 E mở lựa chọn khi đứng gần cổng. Esc pause. Mất focus cần bấm Chơi tiếp.
 Menu/Pause có thiết lập âm lượng. Menu chính có bảng chỉ số/nâng cấp và Nhật ký.
