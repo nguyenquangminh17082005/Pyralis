@@ -195,15 +195,6 @@ File nén được xuất ra tại `lwjgl3/build/distributions`. Giải nén to�
 
 ---
 
-## Lịch sử tích hợp (E1–E5)
-
-> Các mục dưới đây là **bản ghi lịch sử tích hợp theo từng mốc E1–E5**. Trạng thái hoàn thiện cuối cùng nằm trong các tài liệu Phase 1–5 ở đầu trang.
-
-- **E1 — Tích hợp khung dự án (`codex/integration-abcd`):** Ghép mã nguồn B/C/D lên nền desktop của A, đảm bảo biên dịch chung giữa các package. Xem [E1 validation](docs/e1-validation.md) (15 test), [B/C/D review requests](docs/review-requests/README.md) và script `.\tools\preview-e1.ps1`.
-- **E2 — Trình diễn & Đồ họa (`codex/part-e2-presentation`):** Bổ sung 3 bản đồ chính thức, render sprite từ nguồn, HUD tài nguyên/phòng/Boss, vùng ngắm kỹ năng, cổng chặn input khi pause/mất focus, chuyển phòng và hiệu ứng grayscale chỉ áp dụng lên thế giới khi chết. Xem [E2 scope & validation](docs/e2-presentation.md) (24 test), `.\tools\build-room-assets.ps1` và `.\tools\preview-e2.ps1`.
-- **E3 — Kinh tế & Nâng cấp (`codex/part-e3-economy`):** Bổ sung thưởng Vàng/Mảnh Hồn, cửa hàng 8 vật phẩm theo class, nâng cấp vĩnh viễn tại Menu và nâng cấp hệ thống lưu trữ (schema2). Mảnh Hồn tạm hoàn tác khi chết và chỉ ngân hàng hóa nguyên tử khi qua chương/chiến thắng. Xem [E3 validation](docs/e3-economy.md) (47 test) và `.\tools\preview-e3.ps1`.
-- **E4 — Cốt truyện & Nhật ký (`codex/part-e4-story`):** Thêm 3 mảnh ký ức tiếng Việt theo SPEC, trình đọc tự cuộn/tĩnh, xem lại Nhật ký chỉ đọc, cơ chế thử lưu lại khi lỗi và luồng chiến thắng cuối game. Xem [E4 validation](docs/e4-story.md) (57 test) và `.\tools\preview-e4.ps1`.
-- **E5 — Âm thanh & Gói chơi thử (`codex/part-e5-audio`):** Bổ sung cầu nối âm thanh theo màn chơi với 20 SFX được cache, nhạc nền stream, bảng chỉnh âm lượng tại Menu/Pause, màn hình Credits và gói ZIP review (`bin/pyralis-review.bat`). Xem [E5 validation](docs/e5-audio.md) (69 test) và `.\tools\preview-e5.ps1 -FromZip`.
 
 ---
 
