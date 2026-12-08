@@ -1,10 +1,24 @@
 > Cải tiến phần A Phase 1 trên nhánh `codex/improve-p1-a`: sửa hướng nhân vật sau clear phòng. Xem [nguyên nhân, kết quả kiểm tra và bàn giao B/D/E](docs/improve-p1-a.md). Các ghi chú Phase 1–5 bên dưới là đợt hoàn thiện trước, khác với Phase 1 cải tiến ngày 18/11/2026.
 
-> Nền chơi thử `codex/bcd-local-playtest`: đã triển khai Phase 1–5, có ZIP chơi thử. Xem [kết quả Phase 5](docs/phase5-playtest.md), [hướng dẫn chơi thử](docs/phase5-manual-checklist.md) và [kế hoạch](docs/bcd-local-playtest-plan.md). Trạng thái GitHub ghi trong tài liệu là snapshot tại thời điểm bàn giao tương ứng.
+> Nền chơi thử `codex/bcd-local-playtest`: đã triển khai Phase 1–5, có ZIP chơi thử và đã đồng bộ bộ kiểm thử tự động (**171/171 test đạt**). Xem [kết quả Phase 5](docs/phase5-playtest.md), [hướng dẫn chơi thử](docs/phase5-manual-checklist.md) và [kế hoạch](docs/bcd-local-playtest-plan.md). Trạng thái GitHub ghi trong tài liệu là snapshot tại thời điểm bàn giao tương ứng.
 
-# Pyralis
+# Pyralis — Kẻ Thắp Lửa Vô Danh
 
 Top-down roguelite for the OOP course, built with Java 21, libGDX 1.14.2, Gradle and LWJGL3 3.4.3.
+
+## Cốt truyện mở đầu
+
+### Khởi đầu — Thành phố không thể tắt
+
+Từng có một vương quốc mang tên **Pyralis**, nơi những mái nhà sáng đèn thâu đêm và tiếng người gọi nhau vang khắp những con đường lát đá. Rồi thảm họa ập xuống, phủ kín cả thành phố dưới lớp tro tàn.
+
+Thế nhưng Pyralis không được phép yên nghỉ. Sâu trong lòng tàn tích, một **Ngọn Lửa** vẫn âm ỉ cháy, níu giữ mọi linh hồn ở lại ngay khoảnh khắc cuối cùng của họ. Bên ngoài **Cổng Tro**, những người lính vẫn nâng khiên chặn mọi bước chân; trong đại điện, những lời cầu nguyện vẫn vang lên không dứt. Mỗi khi ánh lửa bùng lên, mọi thứ lại quay về điểm xuất phát — một vòng lặp bị đóng băng không có ngày mai.
+
+Bạn tỉnh dậy trước cánh cổng hoang tàn với danh xưng **Kẻ Thắp Lửa Vô Danh**, bước vào trận chiến dưới hình thái của một **Đấu sĩ** hoặc một **Pháp sư**. Không ai còn nhớ bạn là ai, và phía sau cánh cổng cũng chẳng còn ai đợi bạn trở về. Thứ duy nhất dẫn lối là hơi nóng vọng ra từ tâm lò vương triều.
+
+Hãy bước qua Cổng Tro, vượt qua ba kẻ canh giữ tàn tích, ghép lại những mảnh ký ức đã mất — và khép lại vòng lặp của Pyralis.
+
+> Trò chơi sử dụng lối **kể chuyện phân mảnh**: đánh bại Boss cuối mỗi chương (**Vệ Binh Cổng Tro**, **Tư Tế Giam Hồn**, **Ý Thức Vua Cũ**) sẽ mở khóa một mảnh ký ức (`memory_01` – `memory_03`) và lưu vĩnh viễn vào mục **Nhật ký** tại Menu chính để người chơi đọc lại bất cứ lúc nào.
 
 ## Requirements
 
@@ -30,12 +44,19 @@ The archive is written to lwjgl3/build/distributions. Extract it and run the pyr
 
 ## Controls in the local playtest
 
-- Main menu: New Game chọn Fighter/Mage; Continue về checkpoint đầu chapter. Có Nhật ký, bảng chỉ số/nâng cấp, thiết lập và credits.
-- WASD di chuyển; click vào địch yêu cầu một đòn. Giữ chuột không tự đánh.
-- Q ngắm skill, click xác nhận; Q/chuột phải/Esc hủy ngắm.
-- Space lướt; 1/2 dùng bình HP/MP khi đang chiến đấu.
-- E gần cổng để đi tiếp hoặc vào shop nếu đã clear hai phòng đầu chapter.
-- Esc pause/resume. Mất focus dừng gameplay và cần bấm tiếp tục.
+| Phím / Thao tác | Chức năng |
+|---|---|
+| `W` `A` `S` `D` | Di chuyển nhân vật trên bản đồ |
+| Click chuột trái vào địch | Thực hiện 1 đòn đánh thường (giữ chuột không tự đánh lặp) |
+| `Q` → Click chuột trái | Bật vùng ngắm kỹ năng (*Trảm Tro* 14 MP / *Mũi Lửa Khởi Nguyên* 30 MP, hồi 5 giây) và click để thi triển |
+| `Q` / Chuột phải / `Esc` | Hủy chế độ đang ngắm kỹ năng (không tốn mana) |
+| `Space` | Lướt nhanh (Dash) theo hướng di chuyển (Đấu sĩ: 18 stamina, hồi 0,6s; Pháp sư: 25 stamina, hồi 0,8s) |
+| `1` / `2` | Dùng bình hồi HP / MP khi đang chiến đấu (hồi chung 1 giây) |
+| `E` | Mở lựa chọn đi tiếp hoặc vào Cửa hàng khi đứng gần cổng (shop mở sau khi clear 2 phòng đầu mỗi chapter) |
+| `Esc` | Tạm dừng / tiếp tục trận đấu hoặc đóng hộp thoại đang mở |
+
+- Main menu: **Chơi mới** chọn Đấu sĩ/Pháp sư; **Tiếp tục** quay về checkpoint đầu chapter. Có **Nhật ký**, **Chỉ số & Kỹ năng** (nâng cấp bằng Mảnh Hồn đã lưu), **Thiết lập** và **Credits & nguồn**.
+- Mất focus cửa sổ sẽ tự dừng gameplay và cần bấm tiếp tục.
 - Windows: giải nén ZIP đầy đủ và mở `bin/pyralis-review.bat`; save thử tách khỏi save chơi thường. Cần Java 21 trở lên.
 
 ## E1 integration review
@@ -74,11 +95,11 @@ The `codex/integration-abcd` branch imports B/C/D source onto A's desktop founda
 
 ## E5 audio and review package
 
-`codex/part-e5-audio` adds a scene-owned audio bridge with20 cached SFX, streamed original music, master/SFX/music settings in Menu/Pause and Credits (including the user-confirmed Meta AI character sources). Keys1/2 consume HP/MP potions only when useful. Audio never changes rewards or gameplay time.
+`codex/part-e5-audio` adds a scene-owned audio bridge with 20 cached SFX, streamed original music, master/SFX/music settings in Menu/Pause and Credits (including the user-confirmed Meta AI character sources). Keys 1/2 consume HP/MP potions only when useful. Audio never changes rewards or gameplay time.
 
-- [E5 scope, event API and validation](docs/e5-audio.md):69 passing tests, real-audio native smoke and E4 regression.
+- [E5 scope, event API and validation](docs/e5-audio.md): 69 passing tests, real-audio native smoke and E4 regression.
 - `.\tools\preview-e5.ps1 -FromZip` checks a freshly unpacked desktop ZIP using an isolated save and actual audio device.
-- After extracting the entire ZIP, Windows reviewers can open `bin/pyralis-review.bat` (Java21+) to use a separate Pyralis-Review profile.
+- After extracting the entire ZIP, Windows reviewers can open `bin/pyralis-review.bat` (Java 21+) to use a separate Pyralis-Review profile.
 - Combat/AI and eight accepted-action audio callbacks still await B/C. Human listening, second-PC verification and a fully playable two-class campaign remain open; no runtime kill/win/budget cheats were added.
 
 ## Project layout
