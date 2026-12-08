@@ -1,10 +1,28 @@
-> Cải tiến phần A Phase 1 trên nhánh `codex/improve-p1-a`: sửa hướng nhân vật sau clear phòng. Xem [nguyên nhân, kết quả kiểm tra và bàn giao B/D/E](docs/improve-p1-a.md). Các ghi chú Phase 1–5 bên dưới là đợt hoàn thiện trước, khác với Phase 1 cải tiến ngày 18/11/2026.
-
-> Nền chơi thử `codex/bcd-local-playtest`: đã triển khai Phase 1–5, có ZIP chơi thử và đã đồng bộ bộ kiểm thử tự động (**171/171 test đạt**). Xem [kết quả Phase 5](docs/phase5-playtest.md), [hướng dẫn chơi thử](docs/phase5-manual-checklist.md) và [kế hoạch](docs/bcd-local-playtest-plan.md). Trạng thái GitHub ghi trong tài liệu là snapshot tại thời điểm bàn giao tương ứng.
-
 # Pyralis — Kẻ Thắp Lửa Vô Danh
 
-Top-down roguelite for the OOP course, built with Java 21, libGDX 1.14.2, Gradle and LWJGL3 3.4.3.
+> **Thể loại:** Hành động nhập vai Top-down Roguelite (2D)  
+> **Nền tảng:** Desktop (Windows / JVM)  
+> **Công nghệ:** Java 21 · libGDX 1.14.2 · LWJGL3 3.4.3 · Gradle
+
+---
+
+> **Ghi chú cập nhật:**
+> - Nhánh `codex/improve-p1-a`: cải tiến phần A Phase 1 (sửa hướng nhân vật sau khi clear phòng). Xem [nguyên nhân, kết quả kiểm tra và bàn giao B/D/E](docs/improve-p1-a.md). Các ghi chú Phase 1–5 bên dưới là đợt hoàn thiện trước ngày 18/11/2026.
+> - Nền chơi thử `codex/bcd-local-playtest`: đã triển khai đầy đủ Phase 1–5, có gói ZIP chơi thử độc lập và đồng bộ bộ kiểm thử tự động (**171/171 test đạt**). Xem [kết quả Phase 5](docs/phase5-playtest.md), [hướng dẫn chơi thử](docs/phase5-manual-checklist.md) và [kế hoạch](docs/bcd-local-playtest-plan.md).
+
+---
+
+## Xem trước trò chơi
+
+| Nhân vật & Hoạt ảnh | Hiệu ứng chiến đấu | Giao diện HUD |
+| :---: | :---: | :---: |
+| ![Characters](art/previews/characters-animation.gif) | ![Combat VFX](art/previews/combat-effects-animation.gif) | ![HUD](art/previews/ui-hud.png) |
+
+| Quái thường | Boss các chương | Bẫy gai môi trường |
+| :---: | :---: | :---: |
+| ![Enemies](art/previews/enemies-animation.gif) | ![Bosses](art/previews/bosses-animation.gif) | ![Spike Trap](art/previews/spike-trap-animation.gif) |
+
+---
 
 ## Cốt truyện mở đầu
 
@@ -20,29 +38,79 @@ Hãy bước qua Cổng Tro, vượt qua ba kẻ canh giữ tàn tích, ghép l�
 
 > Trò chơi sử dụng lối **kể chuyện phân mảnh**: đánh bại Boss cuối mỗi chương (**Vệ Binh Cổng Tro**, **Tư Tế Giam Hồn**, **Ý Thức Vua Cũ**) sẽ mở khóa một mảnh ký ức (`memory_01` – `memory_03`) và lưu vĩnh viễn vào mục **Nhật ký** tại Menu chính để người chơi đọc lại bất cứ lúc nào.
 
-## Requirements
+---
 
-- JDK 21 or newer. Java sources target release 21.
-- Windows for the supplied desktop commands.
-- Internet access on the first build so Gradle can download dependencies.
+## Tính năng nổi bật
 
-LWJGL3 is pinned to 3.4.3 because libGDX 1.14.2 otherwise selects 3.3.3, which does not support running on Java 25 and newer. The Java source target remains 21 as agreed in the specification.
+- **Chiến đấu thời gian thực theo bước thời gian cố định (60 Hz):** Đánh thường theo mục tiêu, ngắm/thi triển kỹ năng chủ động có vùng xem trước (preview), lướt nhanh kèm khung hình bất tử (i-frame) và bảo vệ sát thương ngắn sau khi trúng đòn (0,25s).
+- **2 lớp nhân vật với lối chơi tách biệt:** **Đấu sĩ** cận chiến hồi máu theo mục tiêu trúng kỹ năng và **Pháp sư** tầm xa sát thương phép bùng nổ.
+- **Chiến dịch 3 Chương — 12 Phòng:** Mỗi chương gồm 3 phòng quái thường (bố cục cụm chiến thuật, độ khó tăng dần) và 1 phòng Boss 2 giai đoạn (Phase 2 kích hoạt khi Boss còn ≤ 50% HP).
+- **Bẫy môi trường động:** Hệ thống bẫy gai 3×3 hoạt động theo chu kỳ cảnh báo → kích hoạt tại Chương 2 và Chương 3, tự động đóng khi dọn sạch phòng.
+- **Kinh tế & Tiến trình Roguelite:**
+  - **Vàng (Gold):** Mua trang bị 4 bậc (**Đồng → Bạc → Vàng → Kim cương**) và bình hồi HP/MP tại Cửa hàng trong chương.
+  - **Mảnh Hồn (Soul):** Nâng cấp vĩnh viễn 4 nhánh chỉ số (*HP tối đa*, *Sức tấn công*, *Mana tối đa*, *Sát thương kỹ năng*, tối đa 3 bậc/nhánh) riêng cho từng class tại Menu chính.
+- **Hệ thống Lưu trữ an toàn (Schema v3):** Ghi file nguyên tử (`save.json.tmp` → `save.json`) kèm sao lưu tự động (`save.json.bak`) và khôi phục khi gặp lỗi.
+- **Âm thanh & Hiệu ứng hoàn chỉnh:** 20 hiệu ứng âm thanh retro tổng hợp (SFX), nhạc nền lặp (`embers-loop.wav`), thanh chỉnh âm lượng độc lập (Tổng / Hiệu ứng / Nhạc nền), số sát thương nổi/chí mạng, cảnh báo đòn đánh dưới sàn và hiệu ứng xám màn hình (grayscale shader) khi gục ngã.
 
-## Run and verify
+---
 
-From the repository root, run:
+## Nhân vật & Kỹ năng
 
-    .\gradlew.bat :lwjgl3:run
-    .\gradlew.bat :core:test
-    .\gradlew.bat build
+| Thuộc tính | Đấu sĩ (`fighter`) | Pháp sư (`mage`) |
+|---|---|---|
+| **Phong cách** | Cận chiến · Sát thương vật lý | Tầm xa · Sát thương phép |
+| **HP / Mana / Stamina** | 120 / 40 / 100 | 85 / 100 / 80 |
+| **Sức tấn công cơ bản** | 16 | 12 |
+| **Giáp / Kháng phép** | 15 / 5 | 5 / 15 |
+| **Tốc chạy / Tốc đánh / Tầm đánh** | 3,65 tile/s · 1,6 lần/s · 1,75 tile | 3,25 tile/s · 1,36 lần/s · 5,8 tile |
+| **Chí mạng** | 10% (×1,5 sát thương) | 10% (×1,5 sát thương) |
+| **Hồi Mana / Stamina** | 1,5 /giây · 20 /giây | 3 /giây · 20 /giây |
+| **Lướt (Dash)** | 18 stamina · i-frame 0,18s · hồi 0,6s | 25 stamina · i-frame 0,12s · hồi 0,8s |
+| **Trang bị khởi đầu** | Kiếm Đồng · Giáp Đồng | Trượng Đồng · Giáp Đồng |
+| **Kỹ năng (`Q`)** | **Trảm Tro:** Quạt 90°, tầm 2,2 tile, sát thương 1,8× vật lý, hồi 5 HP mỗi địch trúng đòn (14 MP, hồi 5s) | **Mũi Lửa Khởi Nguyên:** Đạn thẳng tầm 9 tile, sát thương 2,0× phép, dừng ở địch đầu tiên hoặc tường (30 MP, hồi 5s) |
 
-To create a desktop distribution that runs outside the IDE:
+---
 
-    .\gradlew.bat :lwjgl3:distZip
+## Kẻ địch, Boss & Bẫy môi trường
 
-The archive is written to lwjgl3/build/distributions. Extract it and run the pyralis.bat file under bin. The distribution contains the assets folder and requires a JDK/JRE 21 or newer on PATH.
+### Quái thường
+Chỉ số HP và sát thương của quái thường tự động tăng tiến từ Chương 1 đến Chương 3. AI hỗ trợ tìm đường BFS quanh vật cản, chọn vị trí bắn tầm xa (vantage tile) và tách cụm tự nhiên.
 
-## Controls in the local playtest
+| Quái vật | Vai trò | HP cơ bản | Sát thương | Loại sát thương | Tầm đánh |
+|---|---|---:|---:|---|---:|
+| **Lính Tro** (`ash_soldier`) | Cận chiến | 45 | 10 | Vật lý | 1,1 tile |
+| **Cung Thủ Tàn** (`cinder_archer`) | Tầm xa | 35 | 9 | Vật lý | 6,0 tile |
+| **Tu Sĩ Lạc Hồn** (`lost_acolyte`) | Tầm xa | 40 | 12 | Phép | 6,5 tile |
+
+### Boss cuối chương
+Khi HP xuống ≤ 50%, Boss bước vào **Phase 2**, rút ngắn thời gian báo đòn (0,70s → 0,55s) và thời gian hồi phục (0,90s → 0,70s).
+
+| Chương | Boss | HP | Giáp / Kháng phép | Bộ chiêu thức | Ký ức mở khóa |
+|---|---|---:|---|---|---|
+| Chương 1 | **Vệ Binh Cổng Tro** (`warden`) | 450 | 10 / 5 | Chém quạt (vật lý) · Lao thẳng (vật lý) | `memory_01` |
+| Chương 2 | **Tư Tế Giam Hồn** (`priest`) | 650 | 5 / 15 | Bắn quạt 3 tia (phép) · Vòng 8 đạn (phép) | `memory_02` |
+| Chương 3 | **Ý Thức Vua Cũ** (`old_king`) | 900 | 15 / 15 | Bắn quạt 5 tia (phép) · Lao thẳng (vật lý) · Vòng 8 đạn (phép) | `memory_03` |
+
+### Bẫy gai môi trường (Chương 2 & 3)
+- Vận hành theo chu kỳ `WAITING → WARNING → ACTIVE → RECOVERING` với vùng ảnh hưởng 3×3 tile.
+- **Chương 2:** 3 bẫy (cảnh báo 0,80s, 14 sát thương vật lý).
+- **Chương 3:** 4 bẫy (cảnh báo 0,70s, 16 sát thương vật lý).
+- Tự động vô hiệu hóa ngay khi tiêu diệt hết quái trong phòng.
+
+---
+
+## Hệ thống Kinh tế, Cửa hàng & Lưu trữ
+
+- **Cửa hàng trong chương:** Mở tại cổng dịch chuyển sau khi hoàn thành 2 phòng đầu mỗi chương. Cung cấp 8 vật phẩm tương thích class (vũ khí và giáp bậc Bạc / Vàng / Kim cương, cùng bình hồi HP/MP, mang tối đa 3 bình mỗi loại).
+- **Checkpoint & Hoàn tác khi thất bại:** Game tự động lưu checkpoint ở đầu mỗi chương. Nếu gục ngã và chọn *Thử lại chương*, nhân vật quay về đầu chương và mất phần Vàng / Mảnh Hồn chưa lưu trong chương đó; Mảnh Hồn đã ngân hàng hóa, nâng cấp vĩnh viễn và Nhật ký vẫn được giữ nguyên.
+- **Vị trí lưu dữ liệu mặc định:**
+  - Windows: `%LOCALAPPDATA%\Pyralis\save.json` (kèm `save.json.bak` và `settings.json`).
+  - Hệ điều hành khác: `~/.pyralis/`.
+  - Hỗ trợ ghi đè thư mục lưu thử nghiệm qua tham số JVM `-Dpyralis.saveDir=<đường_dẫn>`.
+
+---
+
+## Điều khiển & Giao diện
 
 | Phím / Thao tác | Chức năng |
 |---|---|
@@ -52,79 +120,93 @@ The archive is written to lwjgl3/build/distributions. Extract it and run the pyr
 | `Q` / Chuột phải / `Esc` | Hủy chế độ đang ngắm kỹ năng (không tốn mana) |
 | `Space` | Lướt nhanh (Dash) theo hướng di chuyển (Đấu sĩ: 18 stamina, hồi 0,6s; Pháp sư: 25 stamina, hồi 0,8s) |
 | `1` / `2` | Dùng bình hồi HP / MP khi đang chiến đấu (hồi chung 1 giây) |
-| `E` | Mở lựa chọn đi tiếp hoặc vào Cửa hàng khi đứng gần cổng (shop mở sau khi clear 2 phòng đầu mỗi chapter) |
+| `E` | Mở lựa chọn đi tiếp hoặc vào Cửa hàng khi đứng gần cổng (shop mở sau khi clear 2 phòng đầu mỗi chương) |
 | `Esc` | Tạm dừng / tiếp tục trận đấu hoặc đóng hộp thoại đang mở |
 
-- Main menu: **Chơi mới** chọn Đấu sĩ/Pháp sư; **Tiếp tục** quay về checkpoint đầu chapter. Có **Nhật ký**, **Chỉ số & Kỹ năng** (nâng cấp bằng Mảnh Hồn đã lưu), **Thiết lập** và **Credits & nguồn**.
-- Mất focus cửa sổ sẽ tự dừng gameplay và cần bấm tiếp tục.
-- Windows: giải nén ZIP đầy đủ và mở `bin/pyralis-review.bat`; save thử tách khỏi save chơi thường. Cần Java 21 trở lên.
+- **Menu chính:** **Chơi mới** (chọn Đấu sĩ/Pháp sư), **Tiếp tục** (quay về checkpoint đầu chương), **Chỉ số & Kỹ năng** (xem chỉ số và nâng cấp vĩnh viễn bằng Mảnh Hồn đã lưu), **Nhật ký** (đọc lại các mảnh ký ức đã mở khóa), **Thiết lập** (âm lượng) và **Credits & nguồn**.
+- Mất focus cửa sổ sẽ tự động tạm dừng gameplay và yêu cầu bấm tiếp tục.
+- **Bản chơi thử Windows:** Giải nén toàn bộ file ZIP và mở `bin/pyralis-review.bat`; dữ liệu save chơi thử được tách riêng khỏi save chơi thường (yêu cầu Java 21 trở lên).
 
-## E1 integration review
+---
 
-**Historical E1–E5 snapshots below:** current local integration status is recorded in the Phase 1–5 documents above.
+## Yêu cầu hệ thống & Hướng dẫn chạy
 
-The `codex/integration-abcd` branch imports B/C/D source onto A's desktop foundation. The shared model/packages compile together. Combat/AI/progression loops are not fully connected; B/C/D requests remain open.
+### Yêu cầu
+- **JDK 21 trở lên** (mã nguồn Java đặt mục tiêu biên dịch ở bản 21).
+- **Windows** để chạy trực tiếp các script `.bat` / `.ps1` đi kèm.
+- Kết nối Internet ở lần build đầu tiên để Gradle tải thư viện phụ thuộc.
 
-- [E1 validation](docs/e1-validation.md): 15 tests and a hidden-window native menu/New/Continue check.
-- [B/C/D review requests](docs/review-requests/README.md): API gaps, owners, and review tracking.
-- Run `.\tools\preview-e1.ps1` for the desktop check with an isolated save directory and screenshots.
+> **Lưu ý kỹ thuật:** LWJGL3 được cố định ở phiên bản `3.4.3` vì libGDX `1.14.2` mặc định chọn `3.3.3` vốn không tương thích với Java 25 trở lên. Mục tiêu mã nguồn vẫn giữ ở Java 21 theo đúng đặc tả.
 
-## E2 presentation review
+### Chạy và kiểm thử từ mã nguồn
+Mở terminal tại thư mục gốc của dự án và chạy:
 
-`codex/part-e2-presentation` adds three authored maps, source-derived sprite rendering, real resource/room/boss HUD, target and typed legacy skill previews, pause/focus input gates, D portal/room transitions and world-only grayscale on death. Enemy AI/cast, cooldown, Soul/reward events and shop transactions remain pending their owner APIs.
+```powershell
+# Chạy game trên Desktop
+.\gradlew.bat :lwjgl3:run
 
-- [E2 scope, validation and screenshots](docs/e2-presentation.md): 24 passing tests and native desktop smoke, with fixtures clearly separated from production behavior.
-- `.\tools\build-room-assets.ps1` regenerates tiles, maps, layout previews and Soul icon.
-- `.\tools\preview-e2.ps1` runs the isolated hidden-window check. The app uses the authored maps instead of the A placeholder scene.
+# Chạy toàn bộ bộ kiểm thử tự động (JUnit)
+.\gradlew.bat :core:test
 
-## E3 economy review
+# Build và kiểm tra toàn bộ dự án
+.\gradlew.bat build
+```
 
-`codex/part-e3-economy` adds authoritative gold/Soul rewards, the 8-item class shop, menu-only permanent upgrades and schema2 save/migration. Pending chapter Soul rolls back; banking occurs atomically with the next chapter checkpoint/final victory. Shop source chapter and stock are preserved until transition. No item rewards remain.
+### Đóng gói bản chạy độc lập (ngoài IDE)
 
-- [E3 implementation and validation](docs/e3-economy.md): 47 passing tests, isolated native UI/transaction fixtures and screenshots.
-- `.\tools\preview-e3.ps1` checks both class shops/upgrades, confirmation, save failure/retry, chapter bank and death rollback using a separate save directory.
-- Combat/AI remains incomplete in B/C. Owner review and balance playtest remain open; native test damage/budget fixtures do not establish difficulty or playable combat.
+```powershell
+.\gradlew.bat :lwjgl3:distZip
+```
 
-## E4 story and journal review
+File nén được xuất ra tại `lwjgl3/build/distributions`. Giải nén toàn bộ thư mục và chạy `bin/pyralis.bat` (hoặc `bin/pyralis-review.bat` để dùng profile chơi thử riêng). Gói phân phối đã bao gồm đầy đủ thư mục `assets` và chỉ cần máy cài sẵn JDK/JRE 21+ trong `PATH`.
 
-`codex/part-e4-story` adds three original Vietnamese memories from the approved SPEC outline, measured static/credits readers, read-only journal replay, unlock-save retry and the final story/victory flow. Journal is now enabled in the main menu. Skip retains unlocks; replay never rewards/banks/saves. Final victory appears only after the atomic bank succeeds.
+---
 
-- [E4 implementation, prose source and validation](docs/e4-story.md): 57 passing tests and isolated native reader/journal/save fixtures.
-- `.\tools\preview-e4.ps1` verifies three memories, actual glyph coverage, pause/focus, manual replay, save failures/retry, final victory, new game and resize.
-- Combat/AI remains pending B/C. E4 UI/transactions are implemented for owner review; native fixture damage does not establish real combat or balance.
+## Kiến trúc mã nguồn & Cấu trúc dự án
 
-## E5 audio and review package
+### Các gói chính trong `core/src/main/java/io/github/pyralis/`
 
-`codex/part-e5-audio` adds a scene-owned audio bridge with 20 cached SFX, streamed original music, master/SFX/music settings in Menu/Pause and Credits (including the user-confirmed Meta AI character sources). Keys 1/2 consume HP/MP potions only when useful. Audio never changes rewards or gameplay time.
+| Package | Vai trò |
+|---|---|
+| `model` | Mô hình thực thể OOP (`Entity`, `CombatEntity`, `Fighter`, `Mage`, `EnemyCombatEntity`, `Stats`, `Vitals`, `Equipment`, `EntityFactory`) |
+| `combat` | Hệ thống sát thương (`CombatSystem`, `DamageCalculator`), kỹ năng (`ConeSlashSkill`, `ProjectileSkill`), đạn có object pooling (`RoomProjectiles`), lướt/i-frame (`PlayerSurvival`) và sát thương bẫy |
+| `controller` | AI quái thường (`MobController`), AI Boss 2 giai đoạn (`BossController`, `BossPattern`), điều hướng và chu kỳ bẫy (`HazardCycleController`) |
+| `world` | Đọc bản đồ Tiled `.tmx` (`TiledRoomLoader`), va chạm lưới & raycast (`GridCollisionWorld`), tìm đường BFS (`PathfindingBFS`) và cổng dịch chuyển (`PortalService`) |
+| `progression` | Vòng đời chiến dịch (`CampaignSession`), phiên phòng chơi (`RoomPlaySession`), giao dịch chuyển chương (`CampaignTransactions`) |
+| `economy` | Danh mục vật phẩm (`EconomyCatalog`), cửa hàng (`ShopService`), nâng cấp vĩnh viễn (`UpgradeService`), bình hồi phục (`PotionService`) |
+| `persistence` | DTO lưu trữ Schema v3 (`SaveDtos`), đọc/ghi nguyên tử + backup (`SaveRepository`), kiểm tra và nâng cấp phiên bản save (`SaveValidation`) |
+| `story` | Quản lý cốt truyện phân mảnh (`StoryCatalog`, `BossStoryService`, `JournalService`, `StoryPlayback`) |
+| `audio` | Quản lý âm thanh độc lập thiết bị (`AudioCatalog`, `AudioService`, `LibGdxAudioOutput`, `RoomAudioBridge`, `SettingsRepository`) |
+| `input` & `movement` | Chuyển đổi sự kiện phím/chuột thành `InputFrame` trung lập (`LibGdxInputAdapter`, `ViewportInputGate`) và xử lý di chuyển va chạm (`PlayerMovement`) |
+| `presentation` | Toàn bộ màn hình Scene2D (`MainMenuScreen`, `CharacterSelectScreen`, `ClassStatsScreen`, `JournalScreen`, `GameScreen`), HUD, renderer thế giới, hiệu ứng VFX và số sát thương |
 
-- [E5 scope, event API and validation](docs/e5-audio.md): 69 passing tests, real-audio native smoke and E4 regression.
-- `.\tools\preview-e5.ps1 -FromZip` checks a freshly unpacked desktop ZIP using an isolated save and actual audio device.
-- After extracting the entire ZIP, Windows reviewers can open `bin/pyralis-review.bat` (Java 21+) to use a separate Pyralis-Review profile.
-- Combat/AI and eight accepted-action audio callbacks still await B/C. Human listening, second-PC verification and a fully playable two-class campaign remain open; no runtime kill/win/budget cheats were added.
+### Bố cục thư mục dự án
 
-## Project layout
+- `core/`: Logic game cốt lõi độc lập nền tảng (di chuyển, input, bản đồ Tiled, va chạm, chiến đấu, AI, kinh tế, cốt truyện, âm thanh, giao diện).
+- `lwjgl3/`: Điểm khởi chạy desktop (`Lwjgl3Launcher.java`) và cấu hình đóng gói bản phân phối.
+- `assets/maps/`: 2 mẫu phòng thường (`normal-l-pairs.tmx`, `normal-four-bars.tmx`) và 1 phòng Boss mở (`boss-open.tmx`) tuân theo quy ước layer của phần A; giữ lại `test-room.tmx` làm tham chiếu.
+- `assets/textures/` & `assets/data/animations/`: Sprite sheet đã chuẩn hóa cho nhân vật (64×64), quái thường (64×64), Boss (96×96), hiệu ứng chiến đấu (5 bộ VFX) và định nghĩa animation JSON.
+- `assets/sprites/hazards/`: Sprite sheet bẫy gai (`spike-trap.png`, 128×32).
+- `assets/ui/` & `assets/data/items.json`: 21 icon pixel, Scene2D Skin, font tiếng Việt (Pyralis Ember cho tiêu đề, Noto Sans cho nội dung) và cấu hình vật phẩm/cân bằng.
+- `assets/audio/` & `assets/data/audio.json`: 20 file SFX `.wav`, nhạc nền `embers-loop.wav` và cấu hình trộn âm.
+- `art/previews/`: Các file ảnh/GIF xem trước hoạt ảnh, bản đồ, HUD và cửa hàng (runtime sử dụng PNG, không dùng GIF).
+- `tools/`: Bộ script PowerShell/Java tái tạo asset (`build-room-assets.ps1`, `build-ui-kit.ps1`, `build-title-audio.ps1`,...) và chạy kiểm tra smoke desktop (`preview-e1.ps1` → `preview-e5.ps1`, `preview-phase1.ps1` → `preview-phase5.ps1`).
+- `docs/`: Toàn bộ tài liệu thiết kế, đặc tả kỹ thuật (`SPEC_PYRALIS.md` — bản snapshot của SPEC v1.0 ngày 12/11/2026), quy chuẩn asset (`map-authoring.md`, `character-assets.md`, `enemy-assets.md`, `boss-assets.md`, `combat-effects.md`, `ui-assets.md`, `sound-effects.md`, `item-balance.md`, `story-content.md`) và bằng chứng kiểm thử từng giai đoạn.
 
-- core: game-independent movement, input frame, Tiled map loading and collision.
-- lwjgl3: desktop launcher and the first playable integration screen.
-- assets/maps: two normal room templates and an open boss room with the agreed A layer names; the historical test-room is retained as a reference.
-- docs/map-authoring.md: required Tiled layers, spawn object rules and desktop packaging notes.
-- docs/part-a-checklist.md: scope and handoff checklist for member A.
-- assets/textures/characters and assets/data/animations: normalized fighter/mage sheets and animation definitions.
-- docs/character-assets.md: 64x64 frame layout, foot anchor, playback timing, B/E handoff and regeneration commands.
-- art/previews/characters-animation.gif: walking and attack/cast preview; the runtime uses PNG, not GIF.
-- docs/combat-effects.md: five combat VFX sheets, frame/anchor/timing contracts and regeneration commands.
-- art/previews/combat-effects-animation.gif: character and combat VFX preview for B/E.
-- docs/enemy-assets.md: three ordinary enemies, 64x64 frames and C/E AI-animation handoff.
-- art/previews/enemies-animation.gif: walking in both directions, telegraph, attack and recovery preview.
-- docs/boss-assets.md: three bosses, 96x96 frames, ability bindings and phase timing handoff.
-- art/previews/bosses-animation.gif: boss movement and primary/secondary ability-pose preview.
-- docs/ui-assets.md: 21 pixel icons, four equipment tiers, Scene2D Skin, Vietnamese fonts and runnable HUD/shop preview.
-- docs/item-balance.md: proposed prices/stats/rewards; Bronze starter equipment, Silver/Gold/Diamond shop upgrades.
-- assets/ui and assets/data/items.json: UI runtime assets and proposed item definitions. Run tools/preview-ui.ps1 for the separate design demo.
-- docs/title-font.md: original Pyralis Ember pixel title fonts with Vietnamese glyphs; body text remains Noto Sans.
-- docs/sound-effects.md: 20 lightweight synthesized retro SFX, event bindings and proposed mix settings.
-- tools/preview-title-audio.ps1: clickable soundboard and font specimen; tools/build-title-audio.ps1 regenerates these assets.
-- docs/part-e-phases.md: five implementation phases for E, with task checklists, B/C/D dependencies and acceptance criteria.
-- docs/integration-decisions.md: confirmed mechanics, imported source SHAs, E1 status and API contracts still needed from B/C/D.
+---
 
-`docs/SPEC_PYRALIS.md` is the review snapshot of the shared SPEC v1.0 (12/11/2026), copied from the parent workspace specification. Keep the two copies synchronized when changing confirmed mechanics.
+## Lịch sử tích hợp (E1–E5)
+
+> Các mục dưới đây là **bản ghi lịch sử tích hợp theo từng mốc E1–E5**. Trạng thái hoàn thiện cuối cùng nằm trong các tài liệu Phase 1–5 ở đầu trang.
+
+- **E1 — Tích hợp khung dự án (`codex/integration-abcd`):** Ghép mã nguồn B/C/D lên nền desktop của A, đảm bảo biên dịch chung giữa các package. Xem [E1 validation](docs/e1-validation.md) (15 test), [B/C/D review requests](docs/review-requests/README.md) và script `.\tools\preview-e1.ps1`.
+- **E2 — Trình diễn & Đồ họa (`codex/part-e2-presentation`):** Bổ sung 3 bản đồ chính thức, render sprite từ nguồn, HUD tài nguyên/phòng/Boss, vùng ngắm kỹ năng, cổng chặn input khi pause/mất focus, chuyển phòng và hiệu ứng grayscale chỉ áp dụng lên thế giới khi chết. Xem [E2 scope & validation](docs/e2-presentation.md) (24 test), `.\tools\build-room-assets.ps1` và `.\tools\preview-e2.ps1`.
+- **E3 — Kinh tế & Nâng cấp (`codex/part-e3-economy`):** Bổ sung thưởng Vàng/Mảnh Hồn, cửa hàng 8 vật phẩm theo class, nâng cấp vĩnh viễn tại Menu và nâng cấp hệ thống lưu trữ (schema2). Mảnh Hồn tạm hoàn tác khi chết và chỉ ngân hàng hóa nguyên tử khi qua chương/chiến thắng. Xem [E3 validation](docs/e3-economy.md) (47 test) và `.\tools\preview-e3.ps1`.
+- **E4 — Cốt truyện & Nhật ký (`codex/part-e4-story`):** Thêm 3 mảnh ký ức tiếng Việt theo SPEC, trình đọc tự cuộn/tĩnh, xem lại Nhật ký chỉ đọc, cơ chế thử lưu lại khi lỗi và luồng chiến thắng cuối game. Xem [E4 validation](docs/e4-story.md) (57 test) và `.\tools\preview-e4.ps1`.
+- **E5 — Âm thanh & Gói chơi thử (`codex/part-e5-audio`):** Bổ sung cầu nối âm thanh theo màn chơi với 20 SFX được cache, nhạc nền stream, bảng chỉnh âm lượng tại Menu/Pause, màn hình Credits và gói ZIP review (`bin/pyralis-review.bat`). Xem [E5 validation](docs/e5-audio.md) (69 test) và `.\tools\preview-e5.ps1 -FromZip`.
+
+---
+
+## Ghi chú đặc tả
+
+`docs/SPEC_PYRALIS.md` là bản lưu trữ đánh giá của đặc tả chung **SPEC v1.0 (12/11/2026)**. Khi thay đổi bất kỳ cơ chế cốt lõi nào đã chốt, cần giữ đồng bộ giữa mã nguồn và tài liệu đặc tả này.
