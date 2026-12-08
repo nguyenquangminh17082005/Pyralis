@@ -6,9 +6,7 @@
 
 ---
 
-> **Ghi chú cập nhật:**
-> - Nhánh `codex/improve-p1-a`: cải tiến phần A Phase 1 (sửa hướng nhân vật sau khi clear phòng). Xem [nguyên nhân, kết quả kiểm tra và bàn giao B/D/E](docs/improve-p1-a.md). Các ghi chú Phase 1–5 bên dưới là đợt hoàn thiện trước ngày 18/11/2026.
-> - Nền chơi thử `codex/bcd-local-playtest`: đã triển khai đầy đủ Phase 1–5, có gói ZIP chơi thử độc lập và đồng bộ bộ kiểm thử tự động (**171/171 test đạt**). Xem [kết quả Phase 5](docs/phase5-playtest.md), [hướng dẫn chơi thử](docs/phase5-manual-checklist.md) và [kế hoạch](docs/bcd-local-playtest-plan.md).
+
 
 ---
 
